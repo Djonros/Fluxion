@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Реквизиты — Fluxion</title>
-  <meta name="description" content="Реквизиты получателя платежей за лицензию Fluxion Pro: самозанятый, приём платежей через ЮMoney.">
+  <meta name="description" content="Реквизиты получателя платежей за лицензию Fluxion Pro: самозанятый, приём платежей через ЮKassa.">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +30,7 @@
   <main>
     <section class="doc">
       <h1>Реквизиты</h1>
-      <p>Платежи за лицензию Fluxion Pro принимаются через ЮMoney: оплату проводит расчётный центр системы — АО «НОУТИЛИУС», получателем средств выступает продавец, указанный ниже. Оплатить можно картой или из кошелька ЮMoney со страницы <a href="../#pro">«Цены»</a>.</p>
+      <p>Платежи за лицензию Fluxion Pro принимаются через сервис ЮKassa: платёж проводится на стороне ЮKassa, получателем средств выступает продавец, указанный ниже. Оплатить можно картой или через СБП со страницы <a href="../#pro">«Цены»</a>.</p>
       <p>После оплаты напишите на <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>: сумму и дату платежа и почту для ключа. Ключ <code>.key</code> приходит ответным письмом.</p>
 
       <h2>Получатель платежей</h2>
@@ -40,7 +40,6 @@
           <tr><th scope="row">Статус</th><td>самозанятый (плательщик налога на профессиональный доход)</td></tr>
           <tr><th scope="row">ИНН</th><td><span class="sha">{{SELLER_INN}}</span></td></tr>
           <tr><th scope="row">Адрес</th><td>{{SELLER_ADDRESS}}</td></tr>
-          <tr><th scope="row">Кошелёк ЮMoney</th><td><span class="sha">{{SELLER_WALLET}}</span></td></tr>
           <tr><th scope="row">Почта для ключей и вопросов</th><td><a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></td></tr>
         </tbody>
       </table>
@@ -54,8 +53,8 @@
 
       <h2>Как купить</h2>
       <ol class="steps">
-        <li>На странице <a href="../#pro">«Цены»</a> нажмите «Купить Pro» — откроется форма ЮMoney, сумма и назначение платежа уже заполнены.</li>
-        <li>Оплатите картой или из кошелька ЮMoney.</li>
+        <li>На странице <a href="../#pro">«Цены»</a> нажмите «Купить Pro» — откроется оплата ЮKassa, сумма уже заполнена.</li>
+        <li>Оплатите картой или через СБП.</li>
         <li>Напишите на <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>: сумму и дату платежа, почту для ключа.</li>
         <li>Ключ файлом <code>.key</code> приходит ответным письмом. Активируйте его в программе: «Помощь» → «Лицензия…» → «Загрузить файл ключа…».</li>
       </ol>

@@ -168,6 +168,29 @@ def order_link(email: str) -> str:
     return f"mailto:{email}?subject={quote(ORDER_SUBJECT)}&body={quote(ORDER_BODY)}"
 
 
+def payment_url(pricing: dict, key: str) -> str:
+    """The YooKassa payment link ``key`` from site.json ('' if not set)."""
+    return str(pricing.get(key) or "").strip()
+
+
+def buy_pro_url(pricing: dict) -> str:
+    """URL of the «Купить Pro» button: the launch-price link while the launch
+    discount is on, the regular Pro link otherwise, the order letter if no
+    payment links are set yet."""
+    discounted = 0 < int(pricing.get("launch_price") or 0) < int(pricing["pro_price"])
+    url = payment_url(pricing, "launch_payment_url") if discounted else ""
+    return url or payment_url(pricing, "pro_payment_url") or order_link(pricing["contact_email"])
+
+
+def renewal_buy_html(pricing: dict) -> str:
+    """The «Продлить» button for the renewal card ('' until the renewal
+    payment link is set in site.json)."""
+    url = payment_url(pricing, "renewal_payment_url")
+    if not url:
+        return ""
+    return f'<a class="button" href="{html.escape(url, quote=True)}">Продлить</a>'
+
+
 def pricing_values(pricing: dict) -> dict[str, str]:
     """Return the template values of the price section from ``site.json``."""
     pro = int(pricing["pro_price"])
@@ -186,6 +209,8 @@ def pricing_values(pricing: dict) -> dict[str, str]:
         "PRO_PRICE_HTML": price_html,
         "PRO_PRICE_NOTE": html.escape(note),
         "RENEWAL_PRICE": html.escape(format_price(int(pricing["renewal_price"]))),
+        "BUY_PRO_URL": html.escape(buy_pro_url(pricing), quote=True),
+        "RENEWAL_BUY_HTML": renewal_buy_html(pricing),
         "ORDER_URL": html.escape(order_link(pricing["contact_email"]), quote=True),
         "CONTACT_EMAIL": html.escape(pricing["contact_email"]),
     }
@@ -193,7 +218,7 @@ def pricing_values(pricing: dict) -> dict[str, str]:
 
 # ── seller details, offer ────────────────────────────────────────────────────
 
-OFFER_DATE = datetime.date(2026, 11, 20)
+OFFER_DATE = datetime.date(2026, 11, 29)
 
 
 def seller_values(seller: dict, pricing: dict, site_url: str) -> dict[str, str]:
@@ -201,13 +226,11 @@ def seller_values(seller: dict, pricing: dict, site_url: str) -> dict[str, str]:
     email = html.escape(pricing["contact_email"])
     name = html.escape(seller.get("name", "").strip() or "ИП/самозанятый — данные уточняются")
     inn = html.escape(seller.get("inn", "").strip() or "—")
-    wallet = html.escape(seller.get("wallet", "").strip() or "—")
     address = html.escape(seller.get("address", "").strip() or "—")
     return {
         "SITE_URL": html.escape(site_url, quote=True),
         "SELLER_NAME": name,
         "SELLER_INN": inn,
-        "SELLER_WALLET": wallet,
         "SELLER_ADDRESS": address,
         "CONTACT_EMAIL": email,
         "OFFER_DATE": OFFER_DATE.strftime("%d.%m.%Y"),
