@@ -108,18 +108,60 @@ def test_page_text_escaped(site, monkeypatch):
 
 
 def test_prices_come_from_site_json(site):
-    from urllib.parse import unquote
-
     page = (site / "index.html").read_text(encoding="utf-8")
     pricing = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))["pricing"]
     assert 'id="pro"' in page and 'href="#pro"' in page
     assert f"{pricing['pro_price']:,}".replace(",", "\u00a0") + "\u00a0₽" in page
     assert f"{pricing['renewal_price']:,}".replace(",", "\u00a0") + "\u00a0₽" in page
-    assert f"mailto:{pricing['contact_email']}?subject=" in page
-    assert "Fluxion Pro" in unquote(page.split("mailto:", 1)[1].split('"', 1)[0])
+    assert 'href="pay/launch/"' in page and 'href="pay/renewal/">Продлить</a>' in page
     if pricing.get("launch_price"):
         assert 'class="price-old"' in page
         assert pricing["launch_note"] in page
+
+
+def test_payment_pages_match_prices(site):
+    """Each payment page embeds the YooKassa form with the site.json sum."""
+    pricing = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))["pricing"]
+    products = {
+        "pro": ("pro_price", "лицензия на 1 год"),
+        "launch": ("launch_price", "стартовая цена"),
+        "renewal": ("renewal_price", "продление на год"),
+    }
+    for pid, (price_key, subject_part) in products.items():
+        page = (site / "pay" / pid / "index.html").read_text(encoding="utf-8")
+        assert "{{" not in page and "}}" not in page
+        assert f'value="{pricing[price_key]}"' in page
+        assert pricing["yookassa_shop_id"] in page
+        assert subject_part in page
+        assert pricing["payment_success_url"] in page
+        assert ("Продлить ключ" if pid == "renewal" else "Получить ключ") in page
+
+
+def test_payment_page_links_resolve(site):
+    for pid in ("pro", "launch", "renewal"):
+        page = (site / "pay" / pid / "index.html").read_text(encoding="utf-8")
+        for href in re.findall(r'(?:href|src)="([^"]+)"', page):
+            if href.startswith(("http", "#", "mailto:")) or not href:
+                continue
+            target = href.split("#", 1)[0] or "."
+            if target.strip("./").rstrip("/") == "docs":  # built separately by the Pages workflow
+                continue
+            assert (site / "pay" / pid / target).exists(), f"{pid}: {href}"
+
+
+def test_buy_button_without_yookassa_is_the_order_letter():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_site4", ROOT / "scripts" / "build_site.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    base = {"pro_price": 1990, "renewal_price": 990, "contact_email": "a@example.com"}
+    assert module.buy_pro_url(base).startswith("mailto:a@example.com")
+    assert module.renewal_buy_html(base) == ""
+    ready = {**base, "yookassa_shop_id": "1535874"}
+    assert module.buy_pro_url(ready) == "pay/pro/"
+    assert module.buy_pro_url({**ready, "launch_price": 990}) == "pay/launch/"
+    assert module.renewal_buy_html(ready) == '<a class="button" href="pay/renewal/">Продлить</a>'
 
 
 def test_launch_discount_can_be_switched_off():

@@ -1,0 +1,54 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{PAY_TITLE}} — Fluxion</title>
+  <meta name="description" content="{{PAY_LEAD}}">
+  <link rel="icon" type="image/png" href="../../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    .doc { max-width: 760px; padding: 2.5rem 0 0; }
+    .doc h1 { font-family: var(--display); font-weight: 700; font-size: var(--step-3); margin: 0 0 1.2rem; }
+    .doc h2 { font-family: var(--display); font-weight: 500; font-size: var(--step-1); margin: 2.2rem 0 0.9rem; }
+    .doc p, .doc li { color: var(--muted); max-width: var(--measure); }
+    .doc .updated { color: var(--muted); font-size: var(--step--1); margin-top: 3rem; }
+    .doc .yoomoney-payment-form { margin: 1.6rem 0; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="../../" aria-label="Fluxion, на главную">F-L-U-X-I-O-N</a>
+  </header>
+
+  <main>
+    <section class="doc">
+      <h1>{{PAY_TITLE}}</h1>
+      <p>{{PAY_LEAD}}</p>
+{{PAY_FORM}}
+      <h2>Как получить ключ</h2>
+      <ol class="steps">
+        <li>Укажите в форме email и имя — ключ пришлём на эту почту — и оплатите картой или через СБП.</li>
+        <li>Ключ файлом <code>.key</code> приходит в течение 1–2 рабочих дней. Если письма нет — напишите на <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>: дату и сумму платежа.</li>
+        <li>В программе: «Помощь» → «Лицензия…» → «Загрузить файл ключа…». Pro включится сразу.</li>
+      </ol>
+      <p>Оплата проходит на стороне ЮKassa. Чек продавца (самозанятого) формируется вручную в сервисе «Мой налог» и приходит на вашу почту вместе с ключом. Условия покупки — в <a href="../../offer/">оферте</a>.</p>
+      <p class="updated"><a href="../../#pro">← К ценам</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="wordmark small">F-L-U-X-I-O-N</p>
+    <nav aria-label="Ссылки">
+      <a href="../../">На главную</a>
+      <a href="../../#pro">Цены</a>
+      <a href="../../offer/">Оферта</a>
+      <a href="../../docs/">Документация</a>
+      <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>
+    </nav>
+  </footer>
+</body>
+</html>

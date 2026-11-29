@@ -168,27 +168,27 @@ def order_link(email: str) -> str:
     return f"mailto:{email}?subject={quote(ORDER_SUBJECT)}&body={quote(ORDER_BODY)}"
 
 
-def payment_url(pricing: dict, key: str) -> str:
-    """The YooKassa payment link ``key`` from site.json ('' if not set)."""
-    return str(pricing.get(key) or "").strip()
+def yookassa_ready(pricing: dict) -> bool:
+    """True once the YooKassa shop id is set in site.json."""
+    return bool(str(pricing.get("yookassa_shop_id") or "").strip())
 
 
 def buy_pro_url(pricing: dict) -> str:
-    """URL of the «Купить Pro» button: the launch-price link while the launch
-    discount is on, the regular Pro link otherwise, the order letter if no
-    payment links are set yet."""
-    discounted = 0 < int(pricing.get("launch_price") or 0) < int(pricing["pro_price"])
-    url = payment_url(pricing, "launch_payment_url") if discounted else ""
-    return url or payment_url(pricing, "pro_payment_url") or order_link(pricing["contact_email"])
+    """The «Купить Pro» target: the launch-price page while the launch
+    discount is on, the regular Pro page otherwise, the order letter while
+    the YooKassa shop is not configured yet."""
+    if yookassa_ready(pricing):
+        discounted = 0 < int(pricing.get("launch_price") or 0) < int(pricing["pro_price"])
+        return "pay/launch/" if discounted else "pay/pro/"
+    return order_link(pricing["contact_email"])
 
 
 def renewal_buy_html(pricing: dict) -> str:
-    """The «Продлить» button for the renewal card ('' until the renewal
-    payment link is set in site.json)."""
-    url = payment_url(pricing, "renewal_payment_url")
-    if not url:
+    """The «Продлить» button for the renewal card ('' until the YooKassa
+    shop is configured in site.json)."""
+    if not yookassa_ready(pricing):
         return ""
-    return f'<a class="button" href="{html.escape(url, quote=True)}">Продлить</a>'
+    return '<a class="button" href="pay/renewal/">Продлить</a>'
 
 
 def pricing_values(pricing: dict) -> dict[str, str]:
@@ -252,6 +252,90 @@ def build_details(out: Path, values: dict[str, str]) -> None:
     (out / "details").mkdir(parents=True, exist_ok=True)
     page = render(template, values)
     (out / "details" / "index.html").write_text(page, encoding="utf-8")
+
+
+# ── payment pages (YooKassa payment-forms constructor) ──────────────────────
+
+YOOKASSA_FORM_CSS = "https://yookassa.ru/integration/simplepay/css/yookassa_construct_form.css?v=1.37.0"
+YOOKASSA_FORM_JS = "https://yookassa.ru/integration/simplepay/js/yookassa_construct_form.js?v=1.37.0"
+YOOKASSA_FORM_ACTION = "https://yookassa.ru/integration/simplepay/payment"
+YOOKASSA_FORM_LOGO = "https://yookassa.ru/integration/simplepay/img/iokassa-gray.svg?v=1.37.0"
+
+PAY_PRODUCTS = {
+    "pro": {
+        "title": "Оплата лицензии Fluxion Pro",
+        "subject": "Fluxion Pro — лицензия на 1 год",
+        "button": "Получить ключ",
+        "price_key": "pro_price",
+        "lead": "Лицензия Pro на одного человека: все версии программы в течение года после покупки, ключ работает на вашем компьютере без интернета.",
+    },
+    "launch": {
+        "title": "Fluxion Pro — стартовая цена",
+        "subject": "Fluxion Pro — стартовая цена",
+        "button": "Получить ключ",
+        "price_key": "launch_price",
+        "lead": "Стартовая цена для первых 30 покупателей в обмен на честный отзыв. Дальше — обычная лицензия Pro: год обновлений и помощь по почте.",
+    },
+    "renewal": {
+        "title": "Продление Fluxion Pro",
+        "subject": "Fluxion Pro — продление на год",
+        "button": "Продлить ключ",
+        "price_key": "renewal_price",
+        "lead": "Ещё год обновлений для действующей лицензии Pro: оплатите продление — новый срок ключа придёт письмом.",
+    },
+}
+
+
+def payment_form_html(pricing: dict, product: dict) -> str:
+    """The embedded YooKassa form from the payment-forms constructor; the
+    sum comes from site.json, so it always matches the price on the page."""
+    amount = int(pricing[product["price_key"]])
+    success = html.escape(str(pricing.get("payment_success_url") or "").strip(), quote=True)
+    subject = html.escape(product["subject"])
+    button = html.escape(product["button"])
+    shop_id = html.escape(str(pricing["yookassa_shop_id"]).strip(), quote=True)
+    return "\n".join([
+        f'<link rel="stylesheet" href="{YOOKASSA_FORM_CSS}">',
+        f'<form class="yoomoney-payment-form" action="{YOOKASSA_FORM_ACTION}" method="post" accept-charset="utf-8">',
+        '  <div class="ym-customer-info">',
+        '    <div class="ym-block-title">О покупателе</div>',
+        '    <input name="cps_email" class="ym-input" placeholder="Email" type="text" value="">',
+        '    <input name="custName" class="ym-input" placeholder="ФИО" type="text" value="">',
+        '  </div>',
+        '  <div class="ym-hidden-inputs">',
+        f'    <input name="shopSuccessURL" type="hidden" value="{success}">',
+        '  </div>',
+        f'  <input name="customerNumber" type="hidden" value="{subject}">',
+        '  <div class="ym-payment-btn-block ym-before-line ym-align-space-between">',
+        '    <div class="ym-input-icon-rub ym-display-none">',
+        f'      <input name="sum" placeholder="0.00" class="ym-input ym-sum-input ym-required-input" type="number" step="any" value="{amount}">',
+        '    </div>',
+        f'    <button data-text="{button}" class="ym-btn-pay ym-result-price">'
+        f'<span class="ym-text-crop">{button}</span> <span class="ym-price-output"> {format_price(amount)}</span></button>',
+        f'    <img src="{YOOKASSA_FORM_LOGO}" class="ym-logo" width="114" height="27" alt="ЮKassa">',
+        '  </div>',
+        f'  <input name="shopId" type="hidden" value="{shop_id}">',
+        '</form>',
+        f'<script src="{YOOKASSA_FORM_JS}"></script>',
+    ])
+
+
+def build_pay(out: Path, values: dict[str, str], pricing: dict) -> None:
+    """One payment page per product (pages are skipped while the YooKassa
+    shop is unset: the buy button then opens the order letter)."""
+    if not yookassa_ready(pricing):
+        return
+    template = (WEBSITE / "pay.html").read_text(encoding="utf-8")
+    for pid, product in PAY_PRODUCTS.items():
+        page = render(template, {
+            **values,
+            "PAY_TITLE": html.escape(product["title"]),
+            "PAY_LEAD": html.escape(product["lead"]),
+            "PAY_FORM": payment_form_html(pricing, product),
+        })
+        target = out / "pay" / pid
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "index.html").write_text(page, encoding="utf-8")
 
 
 # ── build ────────────────────────────────────────────────────────────────────
@@ -325,6 +409,7 @@ def build(out: Path) -> Path:
     }
     build_details(out, page_values)
     build_offer(out, page_values)
+    build_pay(out, page_values, config["pricing"])
 
     (out / ".nojekyll").write_text("", encoding="utf-8")  # serve files as-is on GitHub Pages
     return out
