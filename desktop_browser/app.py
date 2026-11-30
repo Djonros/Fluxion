@@ -46,7 +46,7 @@ from PySide6.QtWidgets import (
 
 from cli.theme import DARK, LIGHT, Theme
 from core.language import LANG_NAMES, matches_language, resolve_target
-from licensing.store import load_activation
+from licensing.store import find_key_files, load_activation
 from . import APP_VERSION, SITE_URL
 from .banner import BrandBanner
 from .i18n import LANGUAGES, SETTING_KEY as LANGUAGE_SETTING, language, load_catalog, tr
@@ -7698,8 +7698,17 @@ class FluxionWindow(QMainWindow):
         self._refresh_cloud_card()
 
     def _open_license_dialog(self) -> None:
-        from .license_dialog import LicenseDialog
+        from .license_dialog import LicenseDialog, payment_url
 
+        if load_activation() is None:
+            try:
+                found = find_key_files()
+            except Exception:
+                found = []
+            if not found:
+                # no license and no downloaded key: the click goes straight to the payment page
+                QDesktopServices.openUrl(QUrl(payment_url(None)))
+                return
         dialog = LicenseDialog(self)
         dialog.exec()
         self._refresh_license_badge()

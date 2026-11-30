@@ -1364,7 +1364,29 @@ def test_license_dialog_free_status(qapp, tmp_path, monkeypatch):
     opened = []
     monkeypatch.setattr(ld.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
     dialog.buy_button.click()
-    assert opened == [ld.PRO_PAGE_URL]
+    assert opened == [ld.PRO_BUY_URL]
+
+
+def test_license_dialog_renewal_target(qapp, tmp_path, monkeypatch):
+    """A lapsed Pro key is not expired: the buy button offers the renewal page."""
+    from datetime import datetime, timezone
+
+    import desktop_browser.license_dialog as ld
+    import licensing.release as release
+    from licensing.models import License
+
+    lic = License(
+        email="buyer@example.com", plan="pro",
+        issued_at=datetime(2026, 10, 7, tzinfo=timezone.utc),
+    )
+    monkeypatch.setattr(ld, "load_activation", lambda path=None: lic)
+    monkeypatch.setattr(release, "RELEASE_DATE", "2028-02-01")
+    opened = []
+    monkeypatch.setattr(ld.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    dialog = ld.LicenseDialog()
+    assert not dialog.buy_button.isHidden()
+    dialog.buy_button.click()
+    assert opened == [ld.PRO_RENEWAL_URL]
 
 
 def test_license_dialog_activate_success(qapp, tmp_path, monkeypatch):
@@ -1478,6 +1500,65 @@ def test_window_license_badge_free(qapp, tmp_path, monkeypatch):
     assert window.license_button.text() == "FREE"
     assert window.act_license.text() == "Лицензия: FREE"
     assert window.license_button.property("plan") == "free"
+
+
+def test_window_license_click_without_license_opens_payment(qapp, tmp_path, monkeypatch):
+    """No license: the FREE badge click goes straight to the payment page."""
+    import desktop_browser.app as app_module
+    import desktop_browser.license_dialog as ld
+
+    monkeypatch.setattr(app_module, "load_activation", lambda: None)
+    monkeypatch.setattr(app_module, "find_key_files", lambda *a, **k: [])
+    opened = []
+    monkeypatch.setattr(app_module.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    dialogs = []
+    monkeypatch.setattr(ld, "LicenseDialog", lambda *a, **k: dialogs.append(a) or (_ for _ in ()).throw(AssertionError("диалог не должен открываться")))
+    window = _window(qapp, tmp_path)
+    window.license_button.click()
+    assert opened == [ld.PRO_BUY_URL]
+    assert not dialogs
+
+
+def test_window_license_click_with_downloaded_key_opens_dialog(qapp, tmp_path, monkeypatch):
+    """A valid key file in Downloads: the dialog offers its one-click activation."""
+    import desktop_browser.app as app_module
+    import desktop_browser.license_dialog as ld
+
+    monkeypatch.setattr(app_module, "load_activation", lambda: None)
+    monkeypatch.setattr(ld, "load_activation", lambda path=None: None)
+    monkeypatch.setattr(app_module, "find_key_files", lambda *a, **k: [tmp_path / "client.key"])
+    monkeypatch.setattr(ld, "find_key_files", lambda dirs=None: [tmp_path / "client.key"])
+    opened = []
+    monkeypatch.setattr(app_module.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    dialog = ld.LicenseDialog()
+    dialogs = []
+    monkeypatch.setattr(ld, "LicenseDialog", lambda parent=None, **k: dialogs.append(parent) or dialog)
+    dialog.exec = lambda: None
+    window = _window(qapp, tmp_path)
+    window.license_button.click()
+    assert not opened
+    assert dialogs == [window]
+    assert not dialog.found_button.isHidden()
+
+
+def test_window_license_click_with_license_opens_dialog(qapp, tmp_path, monkeypatch):
+    """With an activation on disk the click opens the dialog as before."""
+    import desktop_browser.app as app_module
+    import desktop_browser.license_dialog as ld
+
+    state = {"lic": _pro_license()}
+    monkeypatch.setattr(app_module, "load_activation", lambda: state["lic"])
+    opened = []
+    monkeypatch.setattr(app_module.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    dialog = ld.LicenseDialog()
+    dialogs = []
+    monkeypatch.setattr(ld, "LicenseDialog", lambda parent=None, **k: dialogs.append(parent) or dialog)
+    dialog.exec = lambda: None
+    window = _window(qapp, tmp_path)
+    window.license_button.click()
+    assert not opened
+    assert dialogs == [window]
+    assert dialog.message_label.text() == ""
 
 
 def test_window_license_badge_pro_and_refresh(qapp, tmp_path, monkeypatch):

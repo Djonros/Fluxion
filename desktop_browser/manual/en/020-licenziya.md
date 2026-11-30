@@ -10,7 +10,7 @@ Menu **Help → «License…»** or the **FREE/PRO** badge at the bottom right.
 
 ## Step by step
 
-1. To buy: the **«Buy Pro…»** button in the licence window or the «Prices» section on the site.
+1. To buy: without a licence the **FREE** badge (or Help → «License…») opens the payment page on the site right away.
 2. The key comes as a `.key` file.
 3. **«Load key file…»** or drag the file into the licence window. You can also paste the whole text of the e-mail.
 

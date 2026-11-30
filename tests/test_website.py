@@ -180,18 +180,19 @@ def test_launch_discount_can_be_switched_off():
     assert "первым десяти" in sale["PRO_PRICE_NOTE"]
 
 
-def test_license_dialog_points_to_the_price_section():
+def test_license_dialog_points_to_the_payment_page():
     import ast
 
     source = (ROOT / "desktop_browser" / "license_dialog.py").read_text(encoding="utf-8")
-    url = next(
-        node.value.value
-        for node in ast.walk(ast.parse(source))
-        if isinstance(node, ast.Assign)
-        and getattr(node.targets[0], "id", "") == "PRO_PAGE_URL"
-    )
+    tree = ast.parse(source)
+    urls = {
+        node.targets[0].id: node.value.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("PRO_BUY_URL", "PRO_RENEWAL_URL")
+    }
     site_url = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))["site_url"]
-    assert url == site_url + "#pro"
+    assert urls["PRO_BUY_URL"] == site_url + "pay/launch/"
+    assert urls["PRO_RENEWAL_URL"] == site_url + "pay/renewal/"
 
 
 

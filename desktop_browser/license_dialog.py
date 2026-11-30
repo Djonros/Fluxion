@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from licensing import LicenseError
+from licensing import PRO, LicenseError
 from licensing.store import (
     KEY_FILE_SUFFIXES,
     activate_file,
@@ -26,7 +26,18 @@ from licensing.store import (
 )
 from .i18n import tr
 
-PRO_PAGE_URL = "https://djonros.github.io/Fluxion/#pro"
+PRO_BUY_URL = "https://djonros.github.io/Fluxion/pay/launch/"
+PRO_RENEWAL_URL = "https://djonros.github.io/Fluxion/pay/renewal/"
+
+
+def payment_url(lic=None) -> str:
+    """The payment page for the current activation: a Pro key with lapsed
+    updates or expiry goes to the renewal page, the rest — to the buy page."""
+    if lic is None:
+        lic = load_activation()
+    if lic is not None and lic.plan == PRO and (lic.updates_lapsed or lic.is_expired):
+        return PRO_RENEWAL_URL
+    return PRO_BUY_URL
 
 
 class LicenseDialog(QDialog):
@@ -90,7 +101,7 @@ class LicenseDialog(QDialog):
         self.deactivate_button.clicked.connect(self._deactivate)
         self.buy_button = QPushButton(tr("Купить Pro…"))
         self.buy_button.setObjectName("themeButton")
-        self.buy_button.setToolTip(tr("Цены и порядок покупки на сайте Fluxion"))
+        self.buy_button.setToolTip(tr("Оплата Pro на сайте Fluxion"))
         self.buy_button.clicked.connect(self._open_pro_page)
         close_button = QPushButton(tr("Закрыть"))
         close_button.setObjectName("themeButton")
@@ -145,8 +156,8 @@ class LicenseDialog(QDialog):
         self.status_label.style().polish(self.status_label)
 
     def _open_pro_page(self) -> None:
-        """Open the price section of the site in the system browser."""
-        QDesktopServices.openUrl(QUrl(PRO_PAGE_URL))
+        """Open the payment page of the site in the system browser."""
+        QDesktopServices.openUrl(QUrl(payment_url()))
 
     def _activate(self) -> None:
         text = self.key_input.text().strip()
