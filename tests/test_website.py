@@ -149,6 +149,24 @@ def test_payment_page_links_resolve(site):
             assert (site / "pay" / pid / target).exists(), f"{pid}: {href}"
 
 
+def test_thanks_page(site):
+    """The post-payment page exists, is rendered and carries the user's text."""
+    config = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))
+    page = (site / "thanks" / "index.html").read_text(encoding="utf-8")
+    assert config["pricing"]["payment_success_url"] == config["site_url"] + "thanks/"
+    assert "{{" not in page and "}}" not in page
+    assert "Благодарим вас за покупку и использование Fluxion, ключ будет вам направлен на указанную вами почту в ближайшее время." in page
+    assert 'src="../thanks-promo.jpg"' in page
+    for href in re.findall(r'(?:href|src)="([^"]+)"', page):
+        if href.startswith(("http", "#", "mailto:")) or not href:
+            continue
+        target = href.split("#", 1)[0] or "."
+        if target.strip("./").rstrip("/") == "docs":  # built separately by the Pages workflow
+            continue
+        assert (site / "thanks" / target).exists(), href
+    assert (site / "thanks-promo.jpg").read_bytes() == (ROOT / "assets" / "thanks-promo.jpg").read_bytes()
+
+
 def test_buy_button_without_yookassa_is_the_order_letter():
     import importlib.util
 

@@ -338,6 +338,14 @@ def build_pay(out: Path, values: dict[str, str], pricing: dict) -> None:
         (target / "index.html").write_text(page, encoding="utf-8")
 
 
+def build_thanks(out: Path, values: dict[str, str]) -> None:
+    """The post-payment page (site.json's payment_success_url)."""
+    template = (WEBSITE / "thanks.html").read_text(encoding="utf-8")
+    (out / "thanks").mkdir(parents=True, exist_ok=True)
+    (out / "thanks-promo.jpg").write_bytes((ROOT / "assets" / "thanks-promo.jpg").read_bytes())
+    (out / "thanks" / "index.html").write_text(render(template, values), encoding="utf-8")
+
+
 # ── build ────────────────────────────────────────────────────────────────────
 
 def build(out: Path) -> Path:
@@ -410,6 +418,7 @@ def build(out: Path) -> Path:
     build_details(out, page_values)
     build_offer(out, page_values)
     build_pay(out, page_values, config["pricing"])
+    build_thanks(out, page_values)
 
     (out / ".nojekyll").write_text("", encoding="utf-8")  # serve files as-is on GitHub Pages
     return out

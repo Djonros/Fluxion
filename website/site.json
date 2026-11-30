@@ -9,7 +9,7 @@
     "renewal_price": 990,
     "contact_email": "djonros@gmail.com",
     "yookassa_shop_id": "1535874",
-    "payment_success_url": "https://djonros.github.io/Fluxion/#thanks",
+    "payment_success_url": "https://djonros.github.io/Fluxion/thanks/",
     "_comment": "Цены в рублях. launch_price: 0 — стартовая скидка выключена. yookassa_shop_id — номер магазина в ЮKassa (конструктор платёжных форм): сумма формы берётся из цен выше и всегда совпадает с ценой на странице. payment_success_url — куда ЮKassa возвращает покупателя после оплаты. Пока магазин не настроен, кнопка покупки открывает письмо на contact_email."
   },
   "seller": {
