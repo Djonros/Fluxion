@@ -1,11 +1,12 @@
 @echo off
 setlocal EnableDelayedExpansion
-chcp 65001 >nul
 
 rem ── Fluxion: выпуск лицензионного ключа ─────────────────────────────────
 rem Использование:
-rem   issue-key.bat                          — интерактивный режим
+rem   issue-key.bat                          — интерактивный режим (спросит также
+rem                                           код устройства; Enter — без привязки)
 rem   issue-key.bat <email> <1m^|3m^|1y^|days:N^|perpetual> [DEVICE-CODE]
+rem   (в режиме аргументов код устройства можно подать и строкой на stdin)
 rem Примеры:
 rem   issue-key.bat client@mail.com 1m
 rem   issue-key.bat client@mail.com 1y AB12-CD34-EF56-7890
@@ -29,6 +30,12 @@ if not exist "keys\private.pem" (
 set "EMAIL=%~1"
 set "TERM=%~2"
 set "DEVICE=%~3"
+
+rem set /p не читает перенаправленный stdin после chcp 65001, поэтому
+rem в режиме аргументов код устройства читаем из stdin до смены кодировки
+if not "%EMAIL%"=="" if not "%TERM%"=="" if "%DEVICE%"=="" (
+    set /p "DEVICE=Device code (Enter = no binding): "
+)
 
 if "%EMAIL%"=="" (
     set /p "EMAIL=Email клиента: "
@@ -55,7 +62,13 @@ if "%TERM%"=="0"  set "EXPIRE_ARGS="
 if "%TERM%"=="perpetual" set "EXPIRE_ARGS="
 if "!EXPIRE_ARGS!"=="" if "%TERM:~0,5%"=="days:" set "EXPIRE_ARGS=--days %TERM:~5%"
 
-if not "%DEVICE%"=="" set "EXTRA_ARGS=--device %DEVICE%"
+chcp 65001 >nul
+
+if "%DEVICE%"=="" (
+    set /p "DEVICE=Код устройства (Enter — ключ без привязки): "
+)
+if "!DEVICE!"=="" set "EXTRA_ARGS="
+if not "!DEVICE!"=="" set "EXTRA_ARGS=--device !DEVICE!"
 
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "STAMP=%%I"
 set "SAFE_EMAIL=%EMAIL:@=at%"
@@ -64,7 +77,7 @@ set "OUTFILE=keys\issued\%SAFE_EMAIL%-%STAMP%.key"
 
 if not exist "keys\issued" mkdir "keys\issued"
 
-echo Выпуск ключа: %EMAIL% срок=[%TERM%] устройство=[%DEVICE%]
+echo Выпуск ключа: %EMAIL% срок=[%TERM%] устройство=[!DEVICE!]
 %PYTHON% -m licensing.issuer --email "%EMAIL%" %EXPIRE_ARGS% %EXTRA_ARGS% > "%OUTFILE%.tmp" 2> "%TEMP%\fluxion-issue.err"
 if errorlevel 1 (
     type "%TEMP%\fluxion-issue.err"
