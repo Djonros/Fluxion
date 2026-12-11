@@ -1468,6 +1468,22 @@ def test_license_dialog_explains_lapsed_updates(qapp, tmp_path, monkeypatch):
     assert not dialog.buy_button.isHidden()
 
 
+def test_license_dialog_shows_device_code(qapp, tmp_path, monkeypatch):
+    """The dialog shows the device code with a working «Копировать» button."""
+    import desktop_browser.license_dialog as ld
+    from licensing.fingerprint import device_code
+
+    monkeypatch.setattr(ld, "load_activation", lambda path=None: None)
+    dialog = ld.LicenseDialog()
+    assert dialog.device_code_label.text() == device_code()
+    assert dialog.copy_device_button.text() == "Копировать"
+    dialog.copy_device_button.click()
+    from PySide6.QtWidgets import QApplication
+
+    assert QApplication.clipboard().text() == device_code()
+    assert dialog.message_label.text() == "Код устройства скопирован."
+
+
 def test_license_dialog_deactivate(qapp, tmp_path, monkeypatch):
     import desktop_browser.license_dialog as ld
 

@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QFileDialog,
     QHBoxLayout,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from licensing import PRO, LicenseError
+from licensing.fingerprint import device_code
 from licensing.store import (
     KEY_FILE_SUFFIXES,
     activate_file,
@@ -75,6 +77,27 @@ class LicenseDialog(QDialog):
         plan_info.setObjectName("licenseMessage")
         plan_info.setWordWrap(True)
         layout.addWidget(plan_info)
+
+        # The device code lets the buyer get a hardware-bound key: the site
+        # asks for it after payment, the issuer bakes it into the key.
+        device_row = QHBoxLayout()
+        device_label = QLabel(tr("Код устройства:"))
+        device_row.addWidget(device_label)
+        self.device_code_label = QLabel(device_code())
+        self.device_code_label.setObjectName("deviceCode")
+        mono = self.device_code_label.font()
+        mono.setFamilies(["Consolas", "JetBrains Mono", "monospace"])
+        self.device_code_label.setFont(mono)
+        self.device_code_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.device_code_label.setToolTip(tr("Пришлите этот код после оплаты — ключ будет привязан к этому ПК."))
+        self.copy_device_button = QPushButton(tr("Копировать"))
+        self.copy_device_button.setObjectName("themeButton")
+        self.copy_device_button.setToolTip(self.device_code_label.toolTip())
+        self.copy_device_button.clicked.connect(self._copy_device_code)
+        device_row.addWidget(self.device_code_label)
+        device_row.addWidget(self.copy_device_button)
+        device_row.addStretch()
+        layout.addLayout(device_row)
 
         self.found_button = QPushButton()
         self.found_button.setObjectName("sendButton")
@@ -158,6 +181,10 @@ class LicenseDialog(QDialog):
     def _open_pro_page(self) -> None:
         """Open the payment page of the site in the system browser."""
         QDesktopServices.openUrl(QUrl(payment_url()))
+
+    def _copy_device_code(self) -> None:
+        QApplication.clipboard().setText(self.device_code_label.text())
+        self.message_label.setText(tr("Код устройства скопирован."))
 
     def _activate(self) -> None:
         text = self.key_input.text().strip()
