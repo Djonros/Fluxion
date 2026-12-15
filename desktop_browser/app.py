@@ -4177,6 +4177,13 @@ class FluxionWindow(QMainWindow):
         self.models_installed.setObjectName("subtitle")
         self.models_installed.setWordWrap(True)
         layout.addWidget(self.models_installed)
+        self._installed_rows = QWidget()
+        self._installed_rows_layout = QVBoxLayout(self._installed_rows)
+        self._installed_rows_layout.setContentsMargins(0, 0, 0, 0)
+        self._installed_rows_layout.setSpacing(4)
+        self._installed_rows.setVisible(False)
+        layout.addWidget(self._installed_rows)
+        self._installed_delete_buttons: dict[str, tuple[QWidget, QPushButton]] = {}
         self._cloud_card = self._cloud_api_card()
         layout.addWidget(self._cloud_card)
         layout.addWidget(self._speech_models_card())
@@ -4685,10 +4692,68 @@ class FluxionWindow(QMainWindow):
                 button.setText(tr("Скачать ({value:.1f} ГБ)", value=entry.size_bytes / 1_000_000_000))
         installed = mm.list_installed()
         if installed:
-            lines = [tr("• {filename} — {value:.2f} ГБ ({value2})", filename=i.filename, value=i.size_bytes / 1_000_000_000, value2=i.source or tr('импорт')) for i in installed]
-            self.models_installed.setText(tr("Установлены:\n") + "\n".join(lines))
+            self.models_installed.setText(tr("Установлены:"))
+            busy = getattr(self, "_model_download_worker", None) is not None
+            for widget, _button in self._installed_delete_buttons.values():
+                widget.deleteLater()
+            self._installed_delete_buttons = {}
+            for item in installed:
+                row = QWidget()
+                row_layout = QHBoxLayout(row)
+                row_layout.setContentsMargins(16, 0, 0, 0)
+                row_layout.setSpacing(8)
+                source = item.source or tr("импорт")
+                label = QLabel(
+                    tr("• {filename} — {value:.2f} ГБ ({value2})",
+                    filename=item.filename, value=item.size_bytes / 1_000_000_000, value2=source)
+                )
+                label.setObjectName("subtitle")
+                label.setWordWrap(True)
+                row_layout.addWidget(label, 1)
+                delete = QPushButton(tr("Удалить"))
+                delete.setProperty("suggestion", True)
+                delete.setToolTip(tr("Удалить файл модели с диска"))
+                delete.setEnabled(not busy)
+                delete.clicked.connect(
+                    lambda checked=False, fname=item.filename: self._on_installed_model_delete(fname)
+                )
+                row_layout.addWidget(delete)
+                self._installed_delete_buttons[item.filename] = (row, delete)
+                self._installed_rows_layout.addWidget(row)
+            self._installed_rows.setVisible(True)
         else:
+            self._installed_rows.setVisible(False)
+            for widget, _button in self._installed_delete_buttons.values():
+                widget.deleteLater()
+            self._installed_delete_buttons = {}
             self.models_installed.setText(tr("Установленных моделей нет."))
+
+    def _on_installed_model_delete(self, filename: str) -> None:
+        mm = getattr(self, "model_mgr", None)
+        if mm is None:
+            return
+        active = str(getattr(self.backend, "model_path", "") or "")
+        installed = {i.filename: i.path for i in mm.list_installed()}
+        path = installed.get(filename)
+        if path is None:
+            return
+        if self._same_path(str(path), active):
+            self.models_status.setText(
+                tr("«{filename}» сейчас загружена в чат — сначала выберите другую модель.", filename=filename)
+            )
+            return
+        answer = QMessageBox.question(
+            self, tr("Удалить модель"), tr("Удалить {filename} из хранилища?", filename=filename),
+            QMessageBox.Yes | QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        if mm.delete(filename):
+            self.models_status.setText(tr("Удалено: {filename}", filename=filename))
+        else:
+            self.models_status.setText(tr("Не удалось удалить {filename}.", filename=filename))
+        self._refresh_models()
+        self._load_models()
 
     def _on_model_button(self, model_id: str) -> None:
         from core.model_manager import model_allowed

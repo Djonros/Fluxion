@@ -274,22 +274,35 @@ print(base64.b64encode(pub).decode())  # вставить в licensing/verifier.
 
 ### 6.2. Выпуск ключа покупателю
 
-Проще всего — `issue-key.bat`: спросит почту и срок, сохранит ключ в
-`keys\issued\<почта>-<дата>.key`, запишет его в журнал и откроет файл в
-проводнике, чтобы сразу прикрепить к письму.
+Ключ выпускается **только с кодом устройства покупателя** — привязка
+обязательна, непривязанных («переносимых») ключей больше нет. Код устройства
+клиент присылает вместе с заявкой: в программе — **Помощь → Лицензия…**
+(«Код устройства» + кнопка «Копировать») или командой
+`python -m licensing.fingerprint` из папки программы.
+
+Проще всего — `issue-key.bat`: спросит почту, срок и код устройства, сохранит
+ключ в `keys\issued\<почта>-<дата>.key`, запишет его в журнал и откроет файл в
+проводнике, чтобы сразу прикрепить к письму:
+
+```bat
+issue-key.bat client@mail.com perpetual AB12-CD34-EF56-7890
+```
 
 Вручную:
 
 ```bash
-# бессрочная (perpetual)
-python -m licensing.issuer --email customer@example.com
+# бессрочная (perpetual), привязанная к устройству клиента
+python -m licensing.issuer --email customer@example.com --device AB12-CD34-EF56-7890
 
 # годовая
-python -m licensing.issuer --email customer@example.com --expires 2027-08-20
+python -m licensing.issuer --email customer@example.com --expires 2027-08-20 --device AB12-CD34-EF56-7890
 
 # в файл сразу
-python -m licensing.issuer --email customer@example.com > fluxion-license.key
+python -m licensing.issuer --email customer@example.com --device AB12-CD34-EF56-7890 > fluxion-license.key
 ```
+
+Без `--device` выпуск завершится ошибкой: инструмент не выпустит ключ, не
+привязанный к компьютеру клиента.
 
 **Отправляйте покупателю файл ключа**, а не строку: в программе он выбирает
 **Помощь → Лицензия… → «Загрузить файл ключа…»** или просто перетаскивает
@@ -311,6 +324,61 @@ python -c "from licensing.verifier import verify_license; print(verify_license('
 - Истёкшая лицензия просто переводит пользователя на free — блокировок нет.
 - Приватный ключ не кладите ни в репозиторий, ни в релизные сборки, ни в
   облачные бэкапы без шифрования.
+
+### 6.4. Выпуск ключа с телефона (Android, Termux)
+
+Выпускать ключи можно и без компьютера — с Android-телефона через **Termux**.
+Всё бесплатно: Termux — свободный эмулятор терминала, python и библиотека
+`cryptography` — свободные, сервера нет (ключ подписывается на телефоне тем
+же `licensing.issuer`). Ставьте Termux с F-Droid или из GitHub-релизов, не из
+Google Play (там устаревшая сборка).
+
+Разовая настройка:
+
+1. Установите Termux (F-Droid или GitHub), затем в Termux:
+   ```bash
+   pkg update && pkg install python
+   pip install cryptography
+   ```
+2. Перенесите на телефон два файла: папку `licensing/` из репозитория и
+   `keys/private.pem`. Проще всего по USB-кабелю (MTP) или локальной сетью
+   (например, `termux-setup-storage`, затем копирование из «Downloads»):
+   ```bash
+   mkdir -p ~/fluxion/keys
+   cp /sdcard/Download/licensing/*.py ~/fluxion/licensing/   # сначала mkdir
+   cp /sdcard/Download/private.pem ~/fluxion/keys/
+   ```
+   Скопируйте и `issue-key-termux.sh` в домашний каталог (`~/issue-key-termux.sh`).
+3. Права на запуск и проверка окружения:
+   ```bash
+   chmod +x ~/issue-key-termux.sh
+   cd ~/fluxion && python -c "from licensing.issuer import load_private_key; load_private_key(); print('ok')"
+   ```
+
+**Приватный ключ — по кабелю или локальной сети, не через облачные хранилища
+и не по публичным каналам** (тот же запрет, что и в 6.3: облачный бэкап —
+только с шифрованием). После настройки телефон хранит `private.pem` локально;
+папку Termux чужим приложениям не показывайте.
+
+Выпуск ключа:
+
+```bash
+~/issue-key-termux.sh
+```
+
+Скрипт спросит email клиента, срок (1/3/12/0) и код устройства — как
+`issue-key.bat` на компьютере. Код устройства покупатель присылает в заявке
+(см. 6.2). Готовый ключ сохраняется в `~/fluxion/keys/issued/` и печатается на
+экране; файл клиенту удобно отправить прямо из Termux (`termux-share` откроет
+меню «Поделиться» — почта, мессенджер):
+
+```bash
+termux-share -a android.intent.action.SEND ~/fluxion/keys/issued/<файл>.key
+```
+
+Журнал выдачи тот же: `~/fluxion/keys/issued/registry.jsonl`. Если выпускаете
+и с компьютера, и с телефона — журнал на каждом устройстве свой; сводный
+список ведите как в 6.3 (email → дата → срок).
 
 ---
 

@@ -411,6 +411,68 @@ def test_models_page_pro_models_follow_licence(make_window, monkeypatch, tmp_pat
     assert window._model_buttons["qwen2.5-coder-7b-q4km"].text() != "Доступно в Pro"
 
 
+def test_models_page_deletes_imported_model(make_window, monkeypatch, tmp_path):
+    from core.model_manager import ModelManager
+    from desktop_browser.app import QMessageBox
+
+    models = tmp_path / "models"
+    models.mkdir()
+    gguf = models / "imported-chat.gguf"
+    gguf.write_bytes(b"GGUF-imported")
+    (models / "imported-chat.gguf.json").write_text('{"source": "disk"}', encoding="utf-8")
+    window = make_window()
+    window.model_mgr = ModelManager(models)
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.Yes))
+    loads = []
+    monkeypatch.setattr(window, "_load_models", lambda: loads.append("load"))
+    window._refresh_models()
+
+    assert "imported-chat.gguf" in window._installed_delete_buttons
+    assert window._installed_delete_buttons["imported-chat.gguf"][1].isEnabled()
+
+    window._installed_delete_buttons["imported-chat.gguf"][1].click()
+    assert not gguf.exists()
+    assert not (models / "imported-chat.gguf.json").exists()
+    assert "Удалено" in window.models_status.text()
+    assert loads == ["load"]
+
+
+def test_models_page_delete_declined_and_active_guard(make_window, monkeypatch, tmp_path):
+    from core.model_manager import ModelManager
+    from desktop_browser.app import QMessageBox
+
+    models = tmp_path / "models"
+    models.mkdir()
+    gguf = models / "active-chat.gguf"
+    gguf.write_bytes(b"GGUF-active")
+    window = make_window()
+    window.model_mgr = ModelManager(models)
+
+    class FakeBackend:
+        model_path = str(gguf)
+
+    window.backend = FakeBackend()
+    answers = iter([QMessageBox.No, QMessageBox.Yes])
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: next(answers)))
+    loads = []
+    monkeypatch.setattr(window, "_load_models", lambda: loads.append("load"))
+    window._refresh_models()
+    delete = window._installed_delete_buttons["active-chat.gguf"][1]
+
+    delete.click()  # активная модель: без вопроса, файл на месте
+    assert gguf.exists()
+    assert "загружена" in window.models_status.text()
+    assert loads == []
+
+    window.backend.model_path = str(models / "other.gguf")
+    delete.click()  # ответ «Нет» в подтверждении
+    assert gguf.exists()
+    assert loads == []
+    delete.click()  # ответ «Да» → удаляется
+    assert not gguf.exists()
+    assert loads == ["load"]
+
+
 # ── 18.6: wizard/health under llama_cpp backend ──────────────────────────
 
 

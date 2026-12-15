@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from unittest import mock
 
+from licensing import fingerprint
 from licensing import (
     FREE,
     PRO,
@@ -32,6 +33,7 @@ from licensing import (
     feature_enabled,
     issue_license,
     load_activation,
+    normalize_device,
     parse_datetime,
     verify_license,
 )
@@ -51,9 +53,10 @@ def keypair():
     return private, public_b64
 
 
-def issue(email="user@example.com", plan=PRO, expires_at=None, private=None):
+def issue(email="user@example.com", plan=PRO, expires_at=None, private=None, device=None):
     license_obj, key = issue_license(
-        email, plan=plan, expires_at=expires_at, private_key=private
+        email, plan=plan, expires_at=expires_at, private_key=private,
+        device=device or fingerprint.device_code(),
     )
     return license_obj, key
 
@@ -169,7 +172,7 @@ class TestWireFormat:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 class TestIssueVerify:
-    def test_perpetual_roundtrip(self, keypair):
+    def test_perpetual_roundtrip(self, keypair, monkeypatch):
         private, public_b64 = keypair
         _, key = issue("djonros@gmail.com", private=private)
         verified = verify_license(key, public_b64)
@@ -179,7 +182,7 @@ class TestIssueVerify:
         assert not verified.is_expired
         assert verified.issued_at is not None
         assert verified.key_id
-        assert verified.device is None
+        assert verified.device == normalize_device(fingerprint.device_code())
 
     def test_every_key_has_unique_key_id(self, keypair):
         private, _ = keypair
@@ -220,6 +223,13 @@ class TestIssueVerify:
         verified = verify_license(key, public_b64)
         assert verified.is_pro
 
+    def test_issuing_without_device_is_rejected(self, keypair):
+        private, _ = keypair
+        with pytest.raises(LicenseError, match="device code is required"):
+            issue_license("a@b.c", private_key=private)
+        with pytest.raises(LicenseError, match="device code is required"):
+            issue_license("a@b.c", private_key=private, device="")
+
     def test_timed_roundtrip(self, keypair):
         private, public_b64 = keypair
         expires = datetime.now(timezone.utc) + timedelta(days=365)
@@ -234,7 +244,7 @@ class TestIssueVerify:
         _, key = issue("a@b.c", private=private)
         payload_bytes, _ = decode_key(key)
         payload = json.loads(payload_bytes)
-        assert set(payload) == {"email", "plan", "issued_at", "kid"}
+        assert set(payload) == {"email", "plan", "issued_at", "kid", "dev"}
         assert isinstance(payload["kid"], str) and len(payload["kid"]) == 16
 
     def test_tampered_signature_rejected(self, keypair):
@@ -807,8 +817,11 @@ class TestIssuerCLI:
         assert code == 0
         return registry
 
-    def test_months_days_and_journal(self, tmp_path, keypair, capsys):
-        registry = self._run(tmp_path, keypair, "--months", "3")
+    def test_months_days_and_journal(self, tmp_path, keypair, capsys, monkeypatch):
+        from licensing import fingerprint
+
+        monkeypatch.setattr(fingerprint, "device_code", lambda: "AB12-CD34-EF56-7890")
+        registry = self._run(tmp_path, keypair, "--months", "3", "--device", "AB12-CD34-EF56-7890")
         key = capsys.readouterr().out.strip()
         assert key and "." in key
         verified = verify_license(key, keypair[1])
@@ -817,16 +830,23 @@ class TestIssuerCLI:
         assert len(entries) == 1
         assert entries[0]["email"] == "cli@example.com"
         assert entries[0]["kid"] == verified.key_id
+        assert entries[0]["device"] == "AB12CD34EF567890"
 
-        self._run(tmp_path, keypair, "--days", "14")
+        self._run(tmp_path, keypair, "--days", "14", "--device", "AB12-CD34-EF56-7890")
         short = verify_license(capsys.readouterr().out.strip(), keypair[1])
         assert 13 <= (short.expires_at - short.issued_at).days <= 14
 
-        self._run(tmp_path, keypair)
+        self._run(tmp_path, keypair, "--device", "AB12-CD34-EF56-7890")
         perpetual = verify_license(capsys.readouterr().out.strip(), keypair[1])
         assert perpetual.expires_at is None
         kids = [e["kid"] for e in entries] + [short.key_id, perpetual.key_id]
         assert len(set(kids)) == len(kids)
+
+    def test_missing_device_flag_fails(self, tmp_path, keypair, capsys):
+        with pytest.raises(SystemExit) as excinfo:
+            issuer_main(["--email", "cli@example.com"])
+        assert excinfo.value.code == 2
+        assert "--device" in capsys.readouterr().err
 
     def test_device_flag_writes_bound_key(self, tmp_path, keypair, capsys, monkeypatch):
         from licensing import fingerprint

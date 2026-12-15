@@ -129,12 +129,15 @@ Expires: never (perpetual)      # или Expires: 2027-08-20 ... если лиц
 
 ## Для владельца (выпуск ключей)
 
-Выпуск ключей — только у владельца приватного ключа, см. `OWNER_GUIDE.md`:
+Выпуск ключей — только у владельца приватного ключа, см. `OWNER_GUIDE.md`.
+Каждый ключ привязывается к коду устройства покупателя — код клиент берёт в
+окне лицензии («Код устройства» + «Копировать») или командой
+`python -m licensing.fingerprint`:
 
 ```bash
-# бессрочная Pro-лицензия
-python -m licensing.issuer --email customer@example.com
+# бессрочная Pro-лицензия, привязанная к устройству покупателя
+python -m licensing.issuer --email customer@example.com --device AB12-CD34-EF56-7890
 
 # годовая
-python -m licensing.issuer --email customer@example.com --expires 2027-08-20
+python -m licensing.issuer --email customer@example.com --expires 2027-08-20 --device AB12-CD34-EF56-7890
 ```

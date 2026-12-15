@@ -37,13 +37,18 @@ def issue_license(
     device: str | None = None,
     key_id: str | None = None,
 ) -> tuple[License, str]:
+    if not device or not normalize_device(device):
+        raise LicenseError(
+            "device code is required: pass the customer's device code "
+            "(python -m licensing.fingerprint) via the device argument"
+        )
     license_obj = License(
         email=email,
         plan=plan,
         expires_at=expires_at,
         issued_at=datetime.now(timezone.utc),
         key_id=key_id or secrets.token_hex(8),
-        device=normalize_device(device) if device else None,
+        device=normalize_device(device),
     )
     payload_bytes = json.dumps(
         license_obj.to_payload(), separators=(",", ":"), sort_keys=True
@@ -103,8 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--device",
-        default=None,
-        help="bind the key to a device code (XXXX-XXXX-XXXX-XXXX); omit for a portable key",
+        required=True,
+        help="bind the key to the customer's device code (XXXX-XXXX-XXXX-XXXX); "
+        "the customer gets it from the license dialog or python -m licensing.fingerprint",
     )
     parser.add_argument("--key-path", type=Path, default=DEFAULT_PRIVATE_KEY_PATH)
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH)
