@@ -1,4 +1,4 @@
-{
+﻿{
  "Чертежи AutoCAD (*.dwg *.dxf)": "Dibujos de AutoCAD (*.dwg *.dxf)",
  "Нормоконтроль чертежа": "Control normativo del dibujo",
  "<b>{value}</b> ({norm}): замечаний — {n_remarks}. Отметьте каждое: отчёт формируется, только когда отмечено всё. Отметки запоминаются для этого чертежа. Двойной щелчок по строке открывает чертёж.": "<b>{value}</b> ({norm}): observaciones — {n_remarks}. Marque cada una: el informe se genera solo cuando todo está marcado. Las marcas se recuerdan para este dibujo. Doble clic en una fila abre el dibujo.",
@@ -1332,5 +1332,17 @@
  "рез": "sangría",
  "шириной": "de ancho",
  "Читаю чертёж…": "Leyendo el plano…",
- "Чертёж не прочитан: {value}": "Plano no leído: {value}"
+ "Чертёж не прочитан: {value}": "Plano no leído: {value}",
+ "Битрикс24 (Pro)": "Bitrix24 (Pro)",
+ "1С (Pro)": "1C (Pro)",
+ "КОМПАС-3D (Pro)": "KOMPAS-3D (Pro)",
+ "AutoCAD (Pro)": "AutoCAD (Pro)",
+ "https://ваш-портал.bitrix24.ru/rest/1/код/ или http://сервер/база": "https://su-portal.bitrix24.ru/rest/1/código/ o http://servidor/base",
+ "логин 1С (для Битрикс24 не нужен)": "usuario de 1C (no se necesita para Bitrix24)",
+ "пароль 1С; хранится в диспетчере учётных данных Windows": "contraseña de 1C; se guarda en el Administrador de credenciales de Windows",
+ "Это приложение Pro: нужна активная Pro-лицензия — иначе помощник его не увидит.": "Esta aplicación es Pro: se necesita una licencia Pro activa; si no, el asistente no la verá.",
+ "Приложение помощника": "Aplicación del asistente",
+ "DXF": "DXF",
+ "{value} × {qty}": "{value} × {qty}",
+ "0°, 90°, 180°, 270°": "0°, 90°, 180°, 270°"
 }

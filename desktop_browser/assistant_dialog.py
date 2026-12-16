@@ -128,7 +128,8 @@ def kind_names() -> dict[str, str]:
 
 def preset_names() -> list[str]:
     return [tr("Файлы в папке"), tr("Git-репозиторий"), tr("База SQLite"), tr("Память (заметки)"),
-            tr("Свой MCP-сервер"), tr("Программа с командной строкой"), tr("Веб-API")]
+            tr("Свой MCP-сервер"), tr("Программа с командной строкой"), tr("Веб-API"),
+            tr("Битрикс24 (Pro)"), tr("1С (Pro)"), tr("КОМПАС-3D (Pro)"), tr("AutoCAD (Pro)")]
 
 
 class AppDialog(QDialog):
@@ -140,6 +141,8 @@ class AppDialog(QDialog):
         self.resize(700, 600)
         self.app = dict(app) if app else None
         self.taken = set(taken)
+        self._builtin_server = ""
+        self._preset_pro = False
         box = QVBoxLayout(self)
         form = QFormLayout()
         self.preset = QComboBox()
@@ -177,6 +180,17 @@ class AppDialog(QDialog):
         self.description = QLineEdit()
         self.description.setPlaceholderText(tr("что умеет: помощник читает это, чтобы понять, когда звать"))
         form.addRow(tr("Описание:"), self.description)
+        # встроенные серверы Fluxion (Битрикс24, 1С): адрес и учётные данные
+        self.server_url = QLineEdit()
+        self.server_url.setPlaceholderText(tr("https://ваш-портал.bitrix24.ru/rest/1/код/ или http://сервер/база"))
+        form.addRow(tr("Адрес:"), self.server_url)
+        self.server_login = QLineEdit()
+        self.server_login.setPlaceholderText(tr("логин 1С (для Битрикс24 не нужен)"))
+        form.addRow(tr("Логин:"), self.server_login)
+        self.server_password = QLineEdit()
+        self.server_password.setEchoMode(QLineEdit.Password)
+        self.server_password.setPlaceholderText(tr("пароль 1С; хранится в диспетчере учётных данных Windows"))
+        form.addRow(tr("Пароль:"), self.server_password)
         box.addLayout(form)
         self.hint = QLabel()
         self.hint.setWordWrap(True)
@@ -204,20 +218,39 @@ class AppDialog(QDialog):
         if app:
             self.name.setText(app["name"])
             self.kind.setCurrentIndex(max(self.kind.findData(app["kind"]), 0))
-            self.command.setText(app["command"])
+            self._preset_pro = bool(app.get("pro"))
+            self._builtin_server = ""
+            if app["command"] == "{self}":
+                self._builtin_server = app["args"][1] if len(app["args"]) >= 2 and app["args"][0] == "--mcp-server" else ""
+                self.command.setText("{Fluxion}")
+                self.command.setEnabled(False)
+            else:
+                self.command.setText(app["command"])
             self.args.setText(" ".join(f'"{a}"' if " " in a else a for a in app["args"]))
             self.url.setText(app["url"])
             self.method.setCurrentText(app["method"])
             self.header.setText(app["header"])
             self.description.setText(app["description"])
             self.cloud.setChecked(app["cloud"])
+            if self._builtin_server:
+                env = app.get("env") or {}
+                self.server_url.setText(env.get("B24_WEBHOOK") or env.get("ONEC_ODATA") or "")
+                self.server_login.setText(env.get("ONEC_USER") or "")
         self._kind_changed()
+
+    def _builtin(self) -> bool:
+        """Встроенный сервер Fluxion ({self}): Битрикс24 или 1С с адресом и паролем."""
+        return bool(getattr(self, "_builtin_server", ""))
 
     def _use_preset(self) -> None:
         index = self.preset.currentData()
         if index is None or index < 0:
             return
         preset = app_kinds.PRESETS[index]
+        self._builtin_server = ""
+        if preset.get("pro") and not app_kinds._pro_apps_enabled():
+            self.check_label.setText(tr(
+                "Это приложение Pro: нужна активная Pro-лицензия — иначе помощник его не увидит."))
         args = list(preset.get("args") or [])
         if "{folder}" in args:
             folder = QFileDialog.getExistingDirectory(self, tr("Папка для приложения"))
@@ -231,9 +264,19 @@ class AppDialog(QDialog):
             args = [file if a == "{file}" else a for a in args]
         self.name.setText(preset_names()[index])
         self.kind.setCurrentIndex(max(self.kind.findData(preset["kind"]), 0))
-        self.command.setText(preset.get("command", ""))
-        self.args.setText(" ".join(f'"{a}"' if " " in a else a for a in args))
+        if preset.get("command") == "{self}":
+            # встроенный сервер Fluxion: команда неизменяемая, хранится как {self}
+            self._builtin_server = args[1] if len(args) >= 2 and args[0] == "--mcp-server" else ""
+            self.command.setText("{Fluxion}")
+            self.command.setEnabled(False)
+            self.args.setText(" ".join(f'"{a}"' if " " in a else a for a in args))
+        else:
+            self.command.setEnabled(True)
+            self.command.setText(preset.get("command", ""))
+            self.args.setText(" ".join(f'"{a}"' if " " in a else a for a in args))
         self.url.setText(preset.get("url", ""))
+        self.description.setText(preset.get("about", ""))
+        self._preset_pro = bool(preset.get("pro"))
 
     def _kind_changed(self) -> None:
         kind = self.kind.currentData()
@@ -241,6 +284,14 @@ class AppDialog(QDialog):
                               (self.header, ("http",)), (self.key, ("http",)),
                               (self.command, ("mcp", "cli")), (self.description, ("cli", "http"))):
             widget.setEnabled(kind in kinds)
+        builtin = self._builtin()
+        for widget in (self.server_url, self.server_login, self.server_password):
+            widget.setVisible(builtin)
+        is_1c = self._builtin_server == "onec"
+        self.server_login.setEnabled(is_1c)
+        self.server_password.setEnabled(is_1c)
+        self.server_password.setVisible(is_1c)
+        self.server_url.setEnabled(builtin)
         self.hint.setText({
             "mcp": tr("MCP-сервер — программа, которая отдаёт свои инструменты помощнику. Готовые серверы есть для "
                       "файлов, Git, баз данных, 1С, Битрикс24, Jira и многих других; часто их запускают через npx "
@@ -259,10 +310,22 @@ class AppDialog(QDialog):
         except ValueError:
             args = self.args.text().split()
         app_id = (self.app or {}).get("id") or app_kinds.slug(self.name.text(), self.taken)
+        builtin = getattr(self, "_builtin_server", "")
+        command = "{self}" if builtin else self.command.text().strip()
+        env = dict((self.app or {}).get("env") or {})
+        if builtin:
+            if builtin == "bitrix24":
+                env["B24_WEBHOOK"] = self.server_url.text().strip()
+                env.pop("ONEC_ODATA", None)
+            else:
+                env["ONEC_ODATA"] = self.server_url.text().strip()
+                if self.server_login.text().strip():
+                    env["ONEC_USER"] = self.server_login.text().strip()
         return app_kinds.normalize_app({
             "id": app_id, "name": self.name.text().strip(), "kind": self.kind.currentData(),
             "enabled": (self.app or {}).get("enabled", True), "cloud": self.cloud.isChecked(),
-            "command": self.command.text().strip(), "args": args, "env": (self.app or {}).get("env") or {},
+            "pro": bool(getattr(self, "_preset_pro", False)),
+            "command": command, "args": args, "env": env,
             "url": self.url.text().strip(), "method": self.method.currentText(), "header": self.header.text().strip(),
             "description": self.description.text().strip(), "tools": self.policy_values()})
 
@@ -304,6 +367,10 @@ class AppDialog(QDialog):
             from assistant.secrets import set_secret
 
             set_secret(app_kinds.secret_name(app), self.key.text())
+        if self._builtin() and self._builtin_server == "onec" and self.server_password.text():
+            from assistant.secrets import set_secret
+
+            set_secret("app:onec_password", self.server_password.text())
 
 
 class MailAccountDialog(QDialog):
@@ -654,7 +721,8 @@ class AssistantDialog(QDialog):
         for app in self.app_list:
             r = self.apps_table.rowCount()
             self.apps_table.insertRow(r)
-            for c, text in enumerate((app["name"], names.get(app["kind"], app["kind"]),
+            name = app["name"] + (" · Pro" if app.get("pro") else "")
+            for c, text in enumerate((name, names.get(app["kind"], app["kind"]),
                                       tr("да") if app["enabled"] else tr("нет"))):
                 self.apps_table.setItem(r, c, QTableWidgetItem(text))
 

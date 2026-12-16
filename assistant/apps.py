@@ -35,6 +35,7 @@ KINDS = ("mcp", "cli", "http")
 POLICIES = ("auto", "ask", "off")
 CLI_TIMEOUT = 120
 HTTP_TIMEOUT = 60
+PRO_FEATURE = "mcp_apps"   # «Приложения Pro»: Битрикс24, 1С, КОМПАС-3D, AutoCAD
 
 PRESETS = [  # «Добавить приложение» offers these; they need Node.js (npx) or uv (uvx)
     {"name": "Файлы в папке", "kind": "mcp", "command": "npx",
@@ -49,6 +50,19 @@ PRESETS = [  # «Добавить приложение» offers these; they need
     {"name": "Свой MCP-сервер", "kind": "mcp", "command": "", "args": [], "about": "команда запуска сервера"},
     {"name": "Программа с командной строкой", "kind": "cli", "command": "", "about": "команда с {input}"},
     {"name": "Веб-API", "kind": "http", "url": "", "about": "адрес с {input}"},
+    # Встроенные серверы Fluxion: запускаются самим Fluxion.exe (--mcp-server <имя>)
+    {"name": "Битрикс24 (Pro)", "kind": "mcp", "pro": True,
+     "command": "{self}", "args": ["--mcp-server", "bitrix24"],
+     "about": "лиды, сделки, контакты, задачи CRM — через входящий вебхук портала"},
+    {"name": "1С (Pro)", "kind": "mcp", "pro": True,
+     "command": "{self}", "args": ["--mcp-server", "onec"],
+     "about": "справочники и документы базы 1С через OData: поиск, карточки, список сущностей"},
+    {"name": "КОМПАС-3D (Pro)", "kind": "mcp", "pro": True,
+     "command": "{self}", "args": ["--mcp-server", "kompas3d"],
+     "about": "построить простую деталь по описанию, масса и объём .m3d — нужен установленный КОМПАС"},
+    {"name": "AutoCAD (Pro)", "kind": "mcp", "pro": True,
+     "command": "{self}", "args": ["--mcp-server", "autocad"],
+     "about": "открыть DWG/DXF: слои, тексты, проверка чертежа по ЕСКД"},
 ]
 
 
@@ -90,6 +104,7 @@ def normalize_app(data) -> dict | None:
         "kind": str(data["kind"]),
         "enabled": data.get("enabled", True) is not False,
         "cloud": bool(data.get("cloud")),
+        "pro": bool(data.get("pro")),
         "command": str(data.get("command") or "").strip(),
         "args": [str(a) for a in data.get("args") or []],
         "env": {str(k): str(v) for k, v in (data.get("env") or {}).items()} if isinstance(data.get("env"), dict) else {},
@@ -104,6 +119,41 @@ def normalize_app(data) -> dict | None:
 
 def secret_name(app: dict) -> str:
     return f"app:{app['id']}"
+
+
+def _pro_apps_enabled() -> bool:
+    try:
+        from licensing import feature_enabled
+
+        return bool(feature_enabled(PRO_FEATURE))
+    except Exception:
+        return False
+
+
+def mcp_argv(app: dict) -> list[str]:
+    """Аргументы запуска встроенного сервера: {self} → exe или python -m."""
+    import sys
+
+    command = app["command"]
+    if command != "{self}":
+        return [command, *app["args"]]
+    if getattr(sys, "frozen", False):
+        return [sys.executable, *app["args"]]
+    # из исходников: python -m mcp_servers.bitrix24 по имени сервера из args
+    args = list(app["args"])
+    if len(args) >= 2 and args[0] == "--mcp-server":
+        return [sys.executable, "-m", f"mcp_servers.{args[1]}"]
+    return [sys.executable, "-m", "mcp_servers", *args]
+
+
+def _builtin_server_name(app: dict) -> str:
+    """Имя встроенного сервера (bitrix24/onec/kompas3d/autocad) или ""."""
+    if app.get("command") != "{self}":
+        return ""
+    args = app.get("args") or []
+    if len(args) >= 2 and args[0] == "--mcp-server":
+        return args[1]
+    return ""
 
 
 # ── a program with a command line ──
@@ -189,10 +239,18 @@ INPUT_SCHEMA = {"type": "object", "properties": {"input": {"type": "string", "de
 
 
 class Apps:
-    """The enabled apps of the settings; MCP servers start when their tools are first asked."""
+    """The enabled apps of the settings; MCP servers start when their tools are first asked.
 
-    def __init__(self, apps: list[dict]):
-        self.apps = [a for a in (normalize_app(x) for x in apps) if a and a["enabled"]]
+    Приложения с pro: True работают только с активной Pro-лицензией (фича
+    ``mcp_apps``): без неё они не попадают в список инструментов.
+    """
+
+    def __init__(self, apps: list[dict], pro: bool | None = None):
+        if pro is None:
+            pro = _pro_apps_enabled()
+        self.pro = pro
+        self.apps = [a for a in (normalize_app(x) for x in apps)
+                     if a and a["enabled"] and (not a["pro"] or self.pro)]
         self.servers: dict[str, McpServer] = {}
         self.errors: dict[str, str] = {}
         self._lock = threading.Lock()
@@ -204,7 +262,13 @@ class Apps:
                 return srv
             if not app["command"]:
                 raise AppError("не задана команда запуска сервера")
-            srv = McpServer(app["command"], app["args"], app["env"], name=app["name"])
+            argv = mcp_argv(app)
+            env = dict(app["env"])
+            if _builtin_server_name(app) == "onec":
+                password = secrets.get_secret("app:onec_password")
+                if password:
+                    env.setdefault("ONEC_PASSWORD", password)
+            srv = McpServer(argv[0], argv[1:], env, name=app["name"])
             srv.start()
             self.servers[app["id"]] = srv
             return srv

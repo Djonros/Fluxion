@@ -56,6 +56,8 @@ a = Analysis(
         # plain sources for the training env's own interpreter (PYTHONPATH)
         ("finetune", "pysource/finetune"),
         ("licensing", "pysource/licensing"),
+        # MCP-серверы приложений помощника: исходники, ими запускается Fluxion.exe --mcp-server <имя>
+        ("mcp_servers", "pysource/mcp_servers"),
     ],
     hiddenimports=[
         "desktop_browser",
@@ -240,6 +242,12 @@ a = Analysis(
         "assistant.mcp",
         "assistant.secrets",
         "assistant.mail",
+        "mcp_servers",
+        "mcp_servers.base",
+        "mcp_servers.bitrix24",
+        "mcp_servers.onec",
+        "mcp_servers.kompas3d",
+        "mcp_servers.autocad",
         "desktop_browser.assistant_dialog",
         "watchdog.observers",
         "watchdog.observers.read_directory_changes",

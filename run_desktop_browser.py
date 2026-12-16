@@ -31,6 +31,18 @@ def _prepare_config() -> None:
 SETUP_MUTEX = "FluxionSetupRunning"  # SetupMutex of installer/fluxion.iss
 SETUP_WAIT_S = 180
 
+MCP_SERVERS = {"bitrix24", "onec", "kompas3d", "autocad"}
+
+
+def _run_mcp_server(name: str) -> int:
+    """Один MCP-сервер приложений помощника на stdio; имя — из MCP_SERVERS."""
+    import mcp_servers
+
+    if name not in MCP_SERVERS:
+        print(f"неизвестный MCP-сервер: {name}", file=sys.stderr)
+        return 2
+    return mcp_servers.run(name) or 0
+
 
 def setup_running() -> bool:
     """FluxionSetup.exe is installing: its files may be half-copied."""
@@ -66,6 +78,12 @@ def wait_for_setup(timeout: float = SETUP_WAIT_S, step: float = 0.5, running=set
 
 
 def main() -> int:
+    # MCP-серверы приложений помощника (Битрикс24, 1С, КОМПАС-3D, AutoCAD):
+    # Fluxion.exe запускает сам себя с --mcp-server <имя> без окна и GUI.
+    if "--mcp-server" in sys.argv:
+        index = sys.argv.index("--mcp-server")
+        if index + 1 < len(sys.argv):
+            return _run_mcp_server(sys.argv[index + 1])
     if not wait_for_setup():
         if sys.platform == "win32":
             import ctypes
