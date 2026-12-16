@@ -61,6 +61,38 @@
       ]
     },
     {
+      "id": "qwen3-4b-q4km",
+      "name": "Qwen3 4B Instruct 2507 (Q4_K_M)",
+      "summary": "Новое поколение Qwen3: заметно умнее при том же размере",
+      "repo_id": "Qwen/Qwen3-4B-Instruct-2507-GGUF",
+      "filename": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "size_bytes": 2497280736,
+      "task": "chat",
+      "vram_gb": 4.0,
+      "min_app_version": "0.33.1",
+      "tags": [
+        "chat",
+        "text",
+        "small"
+      ]
+    },
+    {
+      "id": "gemma3-4b-q4km",
+      "name": "Gemma 3 4B (Q4_K_M)",
+      "summary": "Google Gemma 3: сильна в текстах и разных языках",
+      "repo_id": "bartowski/google_gemma-3-4b-it-GGUF",
+      "filename": "google_gemma-3-4b-it-Q4_K_M.gguf",
+      "size_bytes": 2489758112,
+      "task": "chat",
+      "vram_gb": 4.0,
+      "min_app_version": "0.33.1",
+      "tags": [
+        "chat",
+        "text",
+        "small"
+      ]
+    },
+    {
       "id": "bge-m3-gguf",
       "name": "BGE-M3 (эмбеддинги, GGUF)",
       "summary": "Поиск по коду проекта (RAG)",
@@ -126,6 +158,38 @@
       "size_bytes": 8990000000,
       "task": "chat",
       "vram_gb": 12.0,
+      "pro": true,
+      "tags": [
+        "chat",
+        "text"
+      ]
+    },
+    {
+      "id": "gemma3-12b-q4km",
+      "name": "Gemma 3 12B (Q4_K_M)",
+      "summary": "Крупная модель Google Gemma 3: качественные тексты и ответы на сложные вопросы",
+      "repo_id": "bartowski/google_gemma-3-12b-it-GGUF",
+      "filename": "google_gemma-3-12b-it-Q4_K_M.gguf",
+      "size_bytes": 7300575264,
+      "task": "chat",
+      "vram_gb": 10.0,
+      "min_app_version": "0.33.1",
+      "pro": true,
+      "tags": [
+        "chat",
+        "text"
+      ]
+    },
+    {
+      "id": "qwen3-30b-a3b-q4km",
+      "name": "Qwen3 30B A3B Instruct 2507 (Q4_K_M)",
+      "summary": "Флагман с быстрым ответом MoE: качество большой модели при скорости малой",
+      "repo_id": "Qwen/Qwen3-30B-A3B-Instruct-2507-GGUF",
+      "filename": "Qwen_Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf",
+      "size_bytes": 18632183808,
+      "task": "chat",
+      "vram_gb": 20.0,
+      "min_app_version": "0.33.1",
       "pro": true,
       "tags": [
         "chat",

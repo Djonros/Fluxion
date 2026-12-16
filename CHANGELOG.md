@@ -5,6 +5,11 @@ All notable changes to Fluxion will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Каталог моделей расширен с 9 до 13: Qwen3 4B Instruct 2507 и Gemma 3 4B (бесплатные), Gemma 3 12B и Qwen3 30B A3B Instruct 2507 (Pro). Модели нового поколения появляются у пользователей 0.33.1 и новее автоматически через каталог с сайта, без выпуска версии.
+
 ## [0.33.1] — 2026-12-15
 
 ### Added
