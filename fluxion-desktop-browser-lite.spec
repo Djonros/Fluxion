@@ -249,6 +249,7 @@ a = Analysis(
         "mcp_servers.kompas3d",
         "mcp_servers.autocad",
         "desktop_browser.assistant_dialog",
+        "desktop_browser.gui_agent_dialog",
         "watchdog.observers",
         "watchdog.observers.read_directory_changes",
         "watchdog.observers.polling",

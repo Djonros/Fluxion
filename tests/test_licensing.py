@@ -19,6 +19,8 @@ from unittest import mock
 from licensing import fingerprint
 from licensing import (
     FREE,
+    MAXI,
+    MAXI_FEATURES,
     PRO,
     PRO_FEATURES,
     License,
@@ -85,6 +87,48 @@ class TestLicenseModel:
         assert lic.is_pro
         for feature in PRO_FEATURES:
             assert lic.feature_enabled(feature)
+
+    def test_maxi_plan_is_pro_and_enables_everything(self):
+        """Макси = Pro + MAXI_FEATURES: совместимость вниз, ничего не теряется."""
+        lic = License(email="a@b.c", plan=MAXI)
+        assert lic.is_pro and lic.is_maxi
+        for feature in PRO_FEATURES:
+            assert lic.feature_enabled(feature), feature
+        for feature in MAXI_FEATURES:
+            assert lic.feature_enabled(feature), feature
+
+    def test_pro_plan_does_not_enable_maxi_features(self):
+        lic = License(email="a@b.c", plan=PRO)
+        assert lic.is_pro and not lic.is_maxi
+        for feature in MAXI_FEATURES:
+            assert not lic.feature_enabled(feature)
+
+    def test_free_plan_does_not_enable_maxi_features(self):
+        lic = License(email="a@b.c", plan=FREE)
+        for feature in MAXI_FEATURES:
+            assert not lic.feature_enabled(feature)
+
+    def test_expired_maxi_key_gates_maxi_features(self):
+        lic = License(email="a@b.c", plan=MAXI, expires_at=datetime(2020, 1, 1, tzinfo=timezone.utc))
+        assert not lic.is_maxi and not lic.is_pro
+        assert not lic.feature_enabled("gui_agent")
+        assert not lic.feature_enabled(next(iter(PRO_FEATURES)))
+
+    def test_maxi_plan_is_valid_and_persisted(self):
+        """plan=maxi проходит валидацию payload и переживает roundtrip."""
+        lic = License(email="a@b.c", plan=MAXI)
+        restored = License.from_payload(lic.to_payload())
+        assert restored.plan == MAXI and restored.is_maxi
+
+    def test_issue_license_accepts_maxi_plan(self, monkeypatch):
+        """Эмиттер выдаёт ключ плана maxi (с привязкой к устройству), проверка включает maxi-фичу."""
+        from licensing import fingerprint
+
+        monkeypatch.setattr(fingerprint, "device_code", lambda: "AB12-CD34-EF56-7890")
+        lic, key = issue_license("maxi@client.ru", plan=MAXI, expires_at=None, device="AB12-CD34-EF56-7890")
+        assert lic.plan == MAXI and lic.is_maxi
+        verified = verify_license(key)
+        assert verified.is_maxi and verified.feature_enabled("gui_agent")
 
     def test_unknown_feature_is_always_enabled(self):
         free = License(email="a@b.c", plan=FREE)
@@ -909,6 +953,29 @@ class TestTrial:
             trial.trial_consume()
         trial.trial_reset()
         assert trial.trial_remaining() == 3
+        trial.trial_reset()
+
+    def test_gui_trial_is_independent_of_writes(self, trial):
+        """Пробные запуски GUI-агента считаются отдельно от пробных правок."""
+        assert trial.gui_trial_remaining() == trial.TRIAL_GUI_RUNS
+        assert trial.trial_remaining() == trial.TRIAL_WRITES
+        assert trial.gui_trial_consume()
+        assert trial.gui_trial_remaining() == trial.TRIAL_GUI_RUNS - 1
+        assert trial.trial_remaining() == trial.TRIAL_WRITES  # правки не тронуты
+        trial.gui_trial_reset = trial.trial_reset  # тот же файл: reset снимает оба счётчика
+
+    def test_gui_trial_counts_down_and_stops_at_zero(self, trial):
+        results = [trial.gui_trial_consume() for _ in range(trial.TRIAL_GUI_RUNS + 1)]
+        assert results == [True] * trial.TRIAL_GUI_RUNS + [False]
+        assert trial.gui_trial_remaining() == 0
+        trial.trial_reset()
+
+    def test_gui_trial_survives_writes_state(self, trial):
+        """Расход правок не портит счётчик GUI-запусков и наоборот."""
+        trial.trial_consume()
+        assert trial.gui_trial_remaining() == trial.TRIAL_GUI_RUNS
+        trial.gui_trial_consume()
+        assert trial.trial_remaining() == trial.TRIAL_WRITES - 1
         trial.trial_reset()
 
     def test_broken_or_inflated_state(self, trial):

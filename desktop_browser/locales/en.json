@@ -1348,5 +1348,19 @@
  "Связь есть, но проверка не прошла: {error}": "Connected, but the check failed: {error}",
  "Локальный AI-ассистент · {version}": "Local AI assistant · {version}",
  "Агент хочет выполнить команду в терминале. Разрешить?": "The agent wants to run a terminal command. Allow?",
- "Команда агента": "Agent command"
+ "Команда агента": "Agent command",
+ "Агент работает…": "The agent is working…",
+ "GUI-агент": "GUI agent",
+ "GUI-агент…": "GUI agent…",
+ "Запустить": "Run",
+ "Не выполнено": "Not done",
+ "например: открой Блокнот и набери «протокол совещания»": "e.g.: open Notepad and type «meeting minutes»",
+ "Здесь появится ход работы агента…": "The agent's progress will appear here…",
+ "Агент видит экран и работает в программах за вас: кликает, вводит, прокручивает. Опишите, что нужно сделать, словами. Деструктивные действия запрещены, всё остальное — только после проверки безопасности. Остановить можно в любой момент.": "The agent sees the screen and works in your programs for you: clicks, types, scrolls. Describe what to do in words. Destructive actions are forbidden, everything else passes a safety check first. You can stop it at any moment.",
+ "Агент видит экран и работает в программах за вас: клики и ввод по задаче словами (Макси)": "The agent sees the screen and works in your programs for you: clicks and typing from a task in plain words (Maxi)",
+ "«GUI-агент» — функция Макси: агент видит экран и работает в программах за вас. Пробные запуски на этом компьютере закончились. Нужна лицензия Макси (включает всё из Pro): меню «Помощь» → «Лицензия…».": "«GUI agent» is a Maxi feature: the agent sees the screen and works in your programs for you. The trial runs on this computer are used up. A Maxi license is needed (it includes everything from Pro): menu «Help» → «License…».",
+ "«GUI-агент» — функция Макси. Осталось пробных запусков: {n}. Запустить?": "«GUI agent» is a Maxi feature. Trial runs left: {n}. Run it?",
+ "Пробный запуск не израсходован: попробуйте ещё раз.": "The trial run was not spent: try again.",
+ "Останавливаю: агент завершит текущий шаг и выйдет.": "Stopping: the agent will finish the current step and exit.",
+ "\nЭто функция Макси: нужна лицензия Макси (включает всё из Pro). Активировать: меню «Помощь» → «Лицензия…».": "\nThis is a Maxi feature: a Maxi license is needed (it includes everything from Pro). Activate: menu «Help» → «License…»."
 }

@@ -12,11 +12,15 @@ from . import release
 
 FREE = "free"
 PRO = "pro"
-PLANS = (FREE, PRO)
+MAXI = "maxi"
+PLANS = (FREE, PRO, MAXI)
 
+#: функции ступени Pro: доступны ключам pro и maxi
 PRO_FEATURES = frozenset({"agent_write", "qlora", "multi_model", "model_catalog", "laser_dxf",
                           "writing_style", "assembly_report", "acad_check",
                           "design_archive", "calc_report", "personal_assistant", "mcp_apps"})
+#: функции ступени Макси: тяжёлые/новые, только ключу maxi (Pro ничего не теряет)
+MAXI_FEATURES = frozenset({"gui_agent"})
 
 _KEY_ID_RE = re.compile(r"^[0-9a-f]{16,64}$")
 
@@ -120,12 +124,21 @@ class License:
 
     @property
     def is_pro(self) -> bool:
-        return self.plan == PRO and not self.is_expired and not self.updates_lapsed
+        """Ключ ступени Pro и выше (не истёк, не просрочен по обновлениям)."""
+        return self.plan in (PRO, MAXI) and not self.is_expired and not self.updates_lapsed
+
+    @property
+    def is_maxi(self) -> bool:
+        """Ключ высшей ступени: всё из Pro плюс MAXI_FEATURES."""
+        return self.plan == MAXI and not self.is_expired and not self.updates_lapsed
 
     def feature_enabled(self, feature: str) -> bool:
-        if feature not in PRO_FEATURES:
-            return True
-        return self.is_pro
+        """Pro-фичи — ключам pro/maxi; maxi-фичи — только maxi; остальное — всем."""
+        if feature in MAXI_FEATURES:
+            return self.is_maxi
+        if feature in PRO_FEATURES:
+            return self.is_pro
+        return True
 
     def to_payload(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"email": self.email, "plan": self.plan}

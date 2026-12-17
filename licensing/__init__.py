@@ -3,6 +3,8 @@ from typing import Any
 
 from .models import (
     FREE,
+    MAXI,
+    MAXI_FEATURES,
     PLANS,
     PRO,
     PRO_FEATURES,
@@ -32,7 +34,7 @@ from .gate import (
     ensure_pro,
     feature_enabled,
 )
-from .trial import TRIAL_WRITES, trial_consume, trial_remaining, trial_reset
+from .trial import TRIAL_WRITES, gui_trial_consume, gui_trial_remaining, trial_consume, trial_remaining, trial_reset
 
 _ISSUER_EXPORTS = frozenset(
     {"issue_license", "load_private_key", "record_issuance", "DEFAULT_PRIVATE_KEY_PATH"}
@@ -56,6 +58,8 @@ __all__ = [
     "DEFAULT_PRIVATE_KEY_PATH",
     "PUBLIC_KEY_B64",
     "FREE",
+    "MAXI",
+    "MAXI_FEATURES",
     "PLANS",
     "PRO",
     "PRO_FEATURES",
@@ -84,4 +88,6 @@ __all__ = [
     "trial_consume",
     "trial_remaining",
     "trial_reset",
+    "gui_trial_consume",
+    "gui_trial_remaining",
 ]

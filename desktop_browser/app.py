@@ -2932,6 +2932,8 @@ class FluxionWindow(QMainWindow):
                 ("-", "", None, False, ""),
                 ("feather", tr("Мой стиль письма…"), self._open_writing_style, True,
                  tr("Служебки, пояснительные записки и письма заказчикам вашим стилем")),
+                ("select", tr("GUI-агент…"), self._open_gui_agent, True,
+                 tr("Агент видит экран и работает в программах за вас: клики и ввод по задаче словами (Макси)")),
             ]),
         ]
 
@@ -6320,6 +6322,17 @@ class FluxionWindow(QMainWindow):
         QMessageBox.information(self, title, text + tr("\nАктивировать: меню «Помощь» → «Лицензия…»."))
         return False
 
+    def _maxi_feature(self, feature: str, title: str, text: str) -> bool:
+        """Фича ступени «Макси»: PRO_FEATURES + MAXI_FEATURES, ключ maxi."""
+        from licensing import feature_enabled
+
+        if feature_enabled(feature):
+            return True
+        QMessageBox.information(self, title, text + tr(
+            "\nЭто функция Макси: нужна лицензия Макси (включает всё из Pro). "
+            "Активировать: меню «Помощь» → «Лицензия…»."))
+        return False
+
     def _report_pro(self) -> bool:
         from cad.report import PRO_FEATURE
 
@@ -8378,6 +8391,40 @@ class FluxionWindow(QMainWindow):
         if dialog.exec() == QDialog.Accepted:
             dialog.save()
             self.start_assistant()
+        dialog.deleteLater()
+
+    def _open_gui_agent(self) -> None:
+        """Связь → «GUI-агент…»: экранная автоматизация по задаче словами (Макси, 3 пробных запуска)."""
+        from licensing import MAXI_FEATURES, gui_trial_consume, gui_trial_remaining, feature_enabled
+        from PySide6.QtWidgets import QMessageBox
+
+        feature = next(iter(MAXI_FEATURES))
+        paid = feature_enabled(feature)
+        if not paid:
+            remaining = gui_trial_remaining()
+            if remaining <= 0:
+                QMessageBox.information(self, tr("GUI-агент"), tr(
+                    "«GUI-агент» — функция Макси: агент видит экран и работает в программах за вас. "
+                    "Пробные запуски на этом компьютере закончились. Нужна лицензия Макси "
+                    "(включает всё из Pro): меню «Помощь» → «Лицензия…»."))
+                return
+            answer = QMessageBox.question(
+                self, tr("GUI-агент"),
+                tr("«GUI-агент» — функция Макси. Осталось пробных запусков: {n}. Запустить?",
+                   n=remaining),
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+            if answer != QMessageBox.Yes:
+                return
+            if not gui_trial_consume():
+                QMessageBox.information(self, tr("GUI-агент"), tr(
+                    "Пробный запуск не израсходован: попробуйте ещё раз."))
+                return
+        from .gui_agent_dialog import GuiAgentDialog
+        from fluxion.gui_agent import OllamaVisionBackend
+
+        backend = OllamaVisionBackend()
+        dialog = GuiAgentDialog(self, vision=backend, window_title="")
+        dialog.exec()
         dialog.deleteLater()
 
     def _send_helper_message(self, task: str, shown: str) -> None:

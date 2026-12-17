@@ -205,9 +205,17 @@ def pricing_values(pricing: dict) -> dict[str, str]:
     else:
         price_html = f'<strong class="price">{html.escape(format_price(pro))}</strong>'
         note = ""
+    maxi = int(pricing.get("maxi_price") or 0)
+    maxi_html = (
+        f'<strong class="price">{html.escape(format_price(maxi))}</strong>'
+        if maxi > 0
+        else '<strong class="price">скоро</strong>'
+    )
     return {
         "PRO_PRICE_HTML": price_html,
         "PRO_PRICE_NOTE": html.escape(note),
+        "MAXI_PRICE_HTML": maxi_html,
+        "MAXI_URL": html.escape(buy_pro_url(pricing), quote=True),  # пока та же страница оплаты
         "RENEWAL_PRICE": html.escape(format_price(int(pricing["renewal_price"]))),
         "BUY_PRO_URL": html.escape(buy_pro_url(pricing), quote=True),
         "RENEWAL_BUY_HTML": renewal_buy_html(pricing),

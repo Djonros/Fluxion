@@ -1348,5 +1348,19 @@
  "Связь есть, но проверка не прошла: {error}": "Hay conexión, pero la comprobación falló: {error}",
  "Локальный AI-ассистент · {version}": "Asistente de IA local · {version}",
  "Агент хочет выполнить команду в терминале. Разрешить?": "El agente quiere ejecutar un comando en la terminal. ¿Permitir?",
- "Команда агента": "Comando del agente"
+ "Команда агента": "Comando del agente",
+ "Агент работает…": "El agente está trabajando…",
+ "GUI-агент": "Agente GUI",
+ "GUI-агент…": "Agente GUI…",
+ "Запустить": "Ejecutar",
+ "Не выполнено": "No realizado",
+ "например: открой Блокнот и набери «протокол совещания»": "p. ej.: abre el Bloc de notas y escribe «acta de reunión»",
+ "Здесь появится ход работы агента…": "Aquí aparecerá el progreso del agente…",
+ "Агент видит экран и работает в программах за вас: кликает, вводит, прокручивает. Опишите, что нужно сделать, словами. Деструктивные действия запрещены, всё остальное — только после проверки безопасности. Остановить можно в любой момент.": "El agente ve la pantalla y trabaja en sus programas por usted: hace clics, escribe, desplaza. Describa con palabras qué hay que hacer. Las acciones destructivas están prohibidas; todo lo demás pasa una comprobación de seguridad. Puede detenerlo en cualquier momento.",
+ "Агент видит экран и работает в программах за вас: клики и ввод по задаче словами (Макси)": "El agente ve la pantalla y trabaja en sus programas por usted: clics y escritura según la tarea en palabras (Maxi)",
+ "«GUI-агент» — функция Макси: агент видит экран и работает в программах за вас. Пробные запуски на этом компьютере закончились. Нужна лицензия Макси (включает всё из Pro): меню «Помощь» → «Лицензия…».": "«Agente GUI» es una función Maxi: el agente ve la pantalla y trabaja en sus programas por usted. Las ejecuciones de prueba en este ordenador se agotaron. Se necesita una licencia Maxi (incluye todo lo de Pro): menú «Ayuda» → «Licencia…».",
+ "«GUI-агент» — функция Макси. Осталось пробных запусков: {n}. Запустить?": "«Agente GUI» es una función Maxi. Quedan {n} ejecuciones de prueba. ¿Ejecutar?",
+ "Пробный запуск не израсходован: попробуйте ещё раз.": "La ejecución de prueba no se gastó: inténtelo de nuevo.",
+ "Останавливаю: агент завершит текущий шаг и выйдет.": "Deteniendo: el agente terminará el paso actual y saldrá.",
+ "\nЭто функция Макси: нужна лицензия Макси (включает всё из Pro). Активировать: меню «Помощь» → «Лицензия…».": "\nEsta es una función Maxi: se necesita una licencia Maxi (incluye todo lo de Pro). Activar: menú «Ayuda» → «Licencia…»."
 }

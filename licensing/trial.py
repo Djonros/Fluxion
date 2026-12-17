@@ -14,6 +14,7 @@ from pathlib import Path
 from .fingerprint import device_code
 
 TRIAL_WRITES = 3
+TRIAL_GUI_RUNS = 3
 
 
 def trial_path() -> Path:
@@ -24,41 +25,73 @@ def trial_path() -> Path:
     return Path(__file__).resolve().parents[1] / "data" / "trial.json"
 
 
-def _load() -> tuple[str | None, int]:
-    """Return ``(device, remaining)``; an unreadable state counts as spent."""
+def _load() -> dict | None:
+    """Return the trial state; None when the file is absent or unreadable.
+
+    None (нет файла) — машина новая, лимит полный; пустой dict (файл есть, но
+    не читается) — состояние испорчено, попытки не восстанавливаем.
+    """
     path = trial_path()
     if not path.is_file():
-        return None, TRIAL_WRITES
+        return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        device = data.get("device")
-        remaining = int(data.get("remaining", 0))
+        return data if isinstance(data, dict) else {}
     except (OSError, ValueError, TypeError, AttributeError):
-        return None, 0
-    return (str(device) if device else None), max(0, min(remaining, TRIAL_WRITES))
+        return {}
 
 
-def trial_remaining() -> int:
-    """Return how many trial edits are left on this machine."""
-    device, remaining = _load()
+def _remaining(kind: str, limit: int) -> int:
+    state = _load()
+    if state is None:      # файла нет: свежая машина, полный лимит
+        return limit
+    if not state:          # файл есть, но не читается: попытки не восстанавливаем
+        return 0
+    device = state.get("device")
     if device is not None and device != device_code():
         return 0
-    return remaining
+    try:
+        # ключа может не быть: счётчик другого вида ещё не тратился — полный лимит
+        remaining = int(state.get(kind, limit))
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(remaining, limit))
 
 
-def trial_consume() -> bool:
-    """Spend one trial edit; return False when none is left or it cannot be saved."""
-    remaining = trial_remaining()
+def _consume(kind: str, limit: int) -> bool:
+    remaining = _remaining(kind, limit)
     if remaining <= 0:
         return False
     path = trial_path()
-    state = {"device": device_code(), "remaining": remaining - 1}
+    state = _load() or {}          # нет файла → стартуем с чистого состояния
+    state["device"] = device_code()
+    state[kind] = remaining - 1
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(state), encoding="utf-8")
     except OSError:
         return False
     return True
+
+
+def trial_remaining() -> int:
+    """Return how many trial edits are left on this machine."""
+    return _remaining("remaining", TRIAL_WRITES)
+
+
+def trial_consume() -> bool:
+    """Spend one trial edit; return False when none is left or it cannot be saved."""
+    return _consume("remaining", TRIAL_WRITES)
+
+
+def gui_trial_remaining() -> int:
+    """Сколько пробных запусков GUI-агента осталось на этой машине."""
+    return _remaining("gui_runs", TRIAL_GUI_RUNS)
+
+
+def gui_trial_consume() -> bool:
+    """Потратить один пробный запуск GUI-агента."""
+    return _consume("gui_runs", TRIAL_GUI_RUNS)
 
 
 def trial_reset() -> None:

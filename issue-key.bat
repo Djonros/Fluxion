@@ -3,15 +3,15 @@ setlocal EnableDelayedExpansion
 
 rem ── Fluxion: выпуск лицензионного ключа ─────────────────────────────────
 rem Использование:
-rem   issue-key.bat <email> <1m^|3m^|1y^|days:N^|perpetual> <DEVICE-CODE>
+rem   issue-key.bat <email> <1m^|3m^|1y^|days:N^|perpetual> <DEVICE-CODE> [pro^|maxi]
 rem   (в режиме аргументов код устройства можно подать и строкой на stdin)
 rem   issue-key.bat                          — интерактивный режим: спросит почту,
-rem                                           срок и код устройства покупателя
+rem                                           срок, план и код устройства покупателя
 rem Примеры:
 rem   issue-key.bat client@mail.com 1m AB12-CD34-EF56-7890
-rem   issue-key.bat client@mail.com 1y AB12-CD34-EF56-7890
+rem   issue-key.bat client@mail.com 1y AB12-CD34-EF56-7890 maxi
 rem   issue-key.bat client@mail.com days:14 AB12-CD34-EF56-7890
-rem   issue-key.bat client@mail.com perpetual AB12-CD34-EF56-7890
+rem   issue-key.bat client@mail.com perpetual AB12-CD34-EF56-7890 pro
 rem Код устройства обязателен: каждый ключ привязывается к компьютеру клиента.
 rem Ключ печатается на экран и сохраняется в keys\issued\<email>-<stamp>.key
 rem Журнал выдачи: keys\issued\registry.jsonl
@@ -31,6 +31,7 @@ if not exist "keys\private.pem" (
 set "EMAIL=%~1"
 set "TERM=%~2"
 set "DEVICE=%~3"
+set "PLAN=%~4"
 
 rem set /p не читает перенаправленный stdin после chcp 65001, поэтому
 rem в режиме аргументов код устройства читаем из stdin до смены кодировки
@@ -42,6 +43,17 @@ if "%EMAIL%"=="" (
     set /p "EMAIL=Email клиента: "
 )
 if "%EMAIL%"=="" (echo Email не указан & exit /b 1)
+
+if "%PLAN%"=="" (
+    echo План:
+    echo   pro  - Pro (по умолчанию)
+    echo   maxi - Макси: всё из Pro плюс GUI-агент
+    set /p "PLAN=Выбор [pro/maxi]: "
+)
+if "%PLAN%"=="" set "PLAN=pro"
+if /i not "%PLAN%"=="pro" if /i not "%PLAN%"=="maxi" (
+    echo Неизвестный план "%PLAN%": допустимы pro и maxi & exit /b 1
+)
 
 if "%TERM%"=="" (
     echo Срок действия:
@@ -82,8 +94,8 @@ set "OUTFILE=keys\issued\%SAFE_EMAIL%-%STAMP%.key"
 
 if not exist "keys\issued" mkdir "keys\issued"
 
-echo Выпуск ключа: %EMAIL% срок=[%TERM%] устройство=[!DEVICE!]
-%PYTHON% -m licensing.issuer --email "%EMAIL%" %EXPIRE_ARGS% --device "!DEVICE!" > "%OUTFILE%.tmp" 2> "%TEMP%\fluxion-issue.err"
+echo Выпуск ключа: %EMAIL% срок=[%TERM%] план=[%PLAN%] устройство=[!DEVICE!]
+%PYTHON% -m licensing.issuer --email "%EMAIL%" --plan %PLAN% %EXPIRE_ARGS% --device "!DEVICE!" > "%OUTFILE%.tmp" 2> "%TEMP%\fluxion-issue.err"
 if errorlevel 1 (
     type "%TEMP%\fluxion-issue.err"
     del /q "%OUTFILE%.tmp" >nul 2>nul
