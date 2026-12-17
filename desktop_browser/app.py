@@ -2136,7 +2136,7 @@ class FluxionWindow(QMainWindow):
         if saved_gguf and self.settings is not None and Path(saved_gguf).is_file():
             # the chat model chosen in "⚙ Настройки чата" for the embedded engine
             self._set_gguf_path(saved_gguf)
-        self.setWindowTitle("Fluxion")
+        self.setWindowTitle(f"Fluxion {APP_VERSION}")
         self.setMinimumSize(920, 620)
         self.resize(1120, 760)
         self.setWindowIcon(QIcon(str(APP_ROOT / "assets" / "icon-256.png")))
@@ -2660,7 +2660,7 @@ class FluxionWindow(QMainWindow):
         sidebar_layout.setSpacing(8)
 
         self.brand_banner = BrandBanner()
-        tagline = QLabel(tr("Локальный AI-ассистент · {version}", version=APP_VERSION))
+        tagline = QLabel(tr("Локальный AI-ассистент"))
         tagline.setObjectName("tagline")
         sidebar_layout.addWidget(self.brand_banner)
         sidebar_layout.addWidget(tagline)
