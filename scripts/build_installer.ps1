@@ -16,7 +16,7 @@
 #   $env:SIGNTOOL     full path to signtool.exe (default: PATH or Windows Kits)
 # FluxionBrowserLite.exe is signed before packing, the setup and its
 # uninstaller by Inno Setup (SignTool), which calls this script with -SignOnly.
-param([string]$AppDir = "", [switch]$Required, [string]$SignOnly = "")
+param([string]$AppDir = "", [switch]$Required, [string]$SignOnly = "", [switch]$AllowStale)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -92,6 +92,21 @@ if (-not $iscc) {
 
 $exe = Join-Path $AppDir "FluxionBrowserLite.exe"
 if (-not (Test-Path -LiteralPath $exe)) { throw "Not found: $exe (run build_lite.ps1 first)" }
+
+# the app folder must be newer than the last sources change (build_lite.ps1 runs
+# before this script): otherwise the setup silently packs a stale 0.x.y-1 build
+# and the in-app updater «updates» without changing anything
+if (-not $AllowStale) {
+    $newestSource = Get-ChildItem -LiteralPath $root -Recurse -File -Include *.py,*.json,*.md,*.iss,*.spec |
+        Where-Object { $_.FullName -notmatch '\\(dist|build|_site|data|\.git|__pycache__|venv|\.venv)\\' } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $exeTime = (Get-Item -LiteralPath $exe).LastWriteTime
+    if ($newestSource -and $newestSource.LastWriteTime -gt $exeTime) {
+        throw ("dist\FluxionBrowserLite старее исходников ($($newestSource.Name): $($newestSource.LastWriteTime) > " +
+               "exe: $exeTime). Сначала запустите scripts\build_lite.ps1, потом этот скрипт " +
+               "(или передайте -AllowStale, если уверены).")
+    }
+}
 
 $init = Get-Content -Raw -Encoding UTF8 (Join-Path $root "desktop_browser\__init__.py")
 if ($init -notmatch 'APP_VERSION\s*=\s*"([0-9]+(\.[0-9]+){1,3})"') { throw "APP_VERSION not found in desktop_browser\__init__.py" }
