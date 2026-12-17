@@ -310,13 +310,36 @@ class Apps:
 
 
 def check(app: dict) -> tuple[list[AppTool], str]:
-    """«Проверить» of the window: the tools of *app*, or the error in words."""
+    """«Проверить» of the window: the tools of *app*, or the error in words.
+
+    Для встроенных серверов (Битрикс24, 1С, КОМПАС-3D, AutoCAD) список
+    инструментов ещё не значит «настроено»: адрес вебхука/базы проверяется
+    только вызовом. Делаем пробный вызов первого read-only инструмента —
+    его ошибка уходит в текст («Проверить» покажет её вместо «Работает»).
+    """
     apps = Apps([dict(app, enabled=True)])
     try:
-        return apps.app_tools(apps.apps[0]), ""
+        tools = apps.app_tools(apps.apps[0])
     except (AppError, McpError) as exc:
         return [], str(exc)
     except Exception as exc:
         return [], str(exc) or type(exc).__name__
     finally:
         apps.stop()
+    if _builtin_server_name(app):
+        probe = next((t for t in tools if t.name.endswith(("_search", "_list", "_entities",
+                                                           "_info", "_texts", "_mass"))), None)
+        if probe is not None:
+            try:
+                probe.run(_probe_args(probe))
+            except Exception as exc:
+                return tools, str(exc)
+    return tools, ""
+
+
+def _probe_args(tool: AppTool) -> dict:
+    """Минимальные аргументы пробного вызова: обязательные поля без «текста»."""
+    args: dict = {}
+    for key in (tool.schema or {}).get("required") or []:
+        args[key] = {"entity": "lead", "id": 1, "path": "x", "ref_key": "x"}.get(key, "")
+    return args

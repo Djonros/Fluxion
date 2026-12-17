@@ -344,7 +344,8 @@ class AppDialog(QDialog):
         QApplication.processEvents()
         tools, error = app_kinds.check(app)
         if error:
-            self.check_label.setText(tr("Не работает: {error}", error=error))
+            self.check_label.setText(tr("Связь есть, но проверка не прошла: {error}", error=error))
+            self.show_tools(tools)
             return
         self.check_label.setText(tr("Работает. Инструментов: {count}", count=len(tools)))
         self.show_tools(tools)
@@ -555,7 +556,7 @@ class ConnectorBox(QGroupBox):
         box.addLayout(form)
         if state is not None:
             text, ok = state
-            label = QLabel(tr("Работает") if ok else tr("Ошибка: {text}", text=text))
+            label = QLabel(tr("Работает") if ok else tr("Ошибка: {message}", message=text))
             label.setObjectName("hint")
             box.addWidget(label)
 

@@ -370,6 +370,48 @@ def test_apps_permissions_by_default_and_by_the_user():
     assert app_kinds.slug("Файлы", {"app"}) == "app2" and app_kinds.slug("My CRM") == "my_crm"
 
 
+def test_check_of_a_builtin_server_probes_a_tool(monkeypatch):
+    """«Проверить» встроенного сервера: список инструментов ещё не «настроено» —
+    пробный вызов показывает ошибку учётных данных, а не «Работает»."""
+    app = {"id": "b24", "name": "Битрикс24 (Pro)", "kind": "mcp", "enabled": True, "pro": True,
+           "command": "{self}", "args": ["--mcp-server", "bitrix24"],
+           "env": {"B24_WEBHOOK": "https://portal/rest/1/x/"}}
+
+    class FakeTool:
+        name = "b24_crm_search"
+        schema = {"type": "object", "required": ["entity"], "properties": {"entity": {"type": "string"}}}
+        calls: list = []
+
+        def run(self, args):
+            self.calls.append(args)
+            raise app_kinds.AppError("адрес вебхука не задан")
+
+    monkeypatch.setattr(app_kinds.Apps, "app_tools",
+                        lambda self, app: [FakeTool()])
+    tools, error = app_kinds.check(app)
+    assert len(tools) == 1 and "вебхук" in error
+    assert FakeTool.calls and FakeTool.calls[0].get("entity") == "lead"  # пробные аргументы
+
+    class OkTool(FakeTool):
+        def run(self, args):
+            self.calls.append(args)
+            return "Найдено 0"
+
+    OkTool.calls = []
+    monkeypatch.setattr(app_kinds.Apps, "app_tools", lambda self, app: [OkTool()])
+    tools, error = app_kinds.check(app)
+    assert error == "" and OkTool.calls
+
+
+def test_connector_status_label_does_not_collide_with_tr_text(monkeypatch):
+    """tr('Ошибка: {text}', text=…) падал TypeError: 'text' и позиционный, и kwarg —
+    диалог помощника не открывался при источнике с ошибкой (0.33.2)."""
+    from desktop_browser.i18n import tr
+
+    assert tr("Ошибка: {message}", message="нет папки") == "Ошибка: нет папки"
+    assert tr("Бот {name}: {message}", name="Папки", message="готово") == "Бот Папки: готово"
+
+
 def test_a_command_line_program_is_one_tool():
     template = f'"{sys.executable}" -c "import sys; print(sys.argv[1][::-1])" {{input}}'
     assert app_kinds.cli_argv(template, "рама 600")[-1] == "рама 600"

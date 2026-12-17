@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-RELEASE_DATE = "2026-12-16"
+RELEASE_DATE = "2026-12-17"
 UPDATE_PERIOD_DAYS = 365
 
 

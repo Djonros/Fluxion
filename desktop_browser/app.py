@@ -2660,7 +2660,7 @@ class FluxionWindow(QMainWindow):
         sidebar_layout.setSpacing(8)
 
         self.brand_banner = BrandBanner()
-        tagline = QLabel(tr("Локальный AI-ассистент"))
+        tagline = QLabel(tr("Локальный AI-ассистент · {version}", version=APP_VERSION))
         tagline.setObjectName("tagline")
         sidebar_layout.addWidget(self.brand_banner)
         sidebar_layout.addWidget(tagline)
@@ -8246,7 +8246,7 @@ class FluxionWindow(QMainWindow):
 
         self._bot_states[platform] = (text, ok)
         if not ok:
-            self.statusBar().showMessage(tr("Бот {name}: {text}", name=TITLES[platform], text=text), 8000)
+            self.statusBar().showMessage(tr("Бот {name}: {message}", name=TITLES[platform], message=text), 8000)
         self._refresh_bots_button()
 
     def _refresh_bots_button(self) -> None:

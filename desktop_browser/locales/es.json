@@ -926,7 +926,6 @@
  "Fluxion: сравнение готово — {value}": "Fluxion: la comparación está lista — {value}",
  "Telegram, MAX и ВКонтакте отвечают с этого компьютера, пока Fluxion открыт": "Telegram, MAX y VK responden desde este ordenador mientras Fluxion está abierto",
  "{name} пишет боту {platform}: подтвердите в «Боты в мессенджерах» кодом из его сообщения": "{name} escribe al bot de {platform}: confirme en «Bots de mensajería» con el código de su mensaje",
- "Бот {name}: {text}": "Bot {name}: {text}",
  "Бот отвечает с этого компьютера, пока Fluxion открыт: вопросы, расчёты, детали в КОМПАС, отчёты по сборкам. Сервер не нужен. Отвечает только тем, кого вы подтвердили кодом. Сообщения и файлы проходят через серверы мессенджера — не пересылайте через бота то, что нельзя выносить с завода.": "El bot responde desde este ordenador mientras Fluxion está abierto: preguntas, cálculos, piezas en KOMPAS, informes de ensamblajes. No hace falta servidor. Responde solo a quienes usted confirmó con un código. Los mensajes y archivos pasan por los servidores del mensajero: no envíe por el bot lo que no debe salir de la planta.",
  "Боты": "Bots",
  "Боты в мессенджерах": "Bots de mensajería",
@@ -1143,7 +1142,6 @@
  "Никогда:": "Nunca:",
  "Облачной модели можно видеть эти записи": "El modelo en la nube puede ver estos registros",
  "Открыть Fluxion": "Abrir Fluxion",
- "Ошибка: {text}": "Error: {text}",
  "Папка, за которой следить": "Carpeta que vigilar",
  "Папки": "Carpetas",
  "Пауза на 1 час": "Pausa de 1 hora",
@@ -1344,5 +1342,9 @@
  "Приложение помощника": "Aplicación del asistente",
  "DXF": "DXF",
  "{value} × {qty}": "{value} × {qty}",
- "0°, 90°, 180°, 270°": "0°, 90°, 180°, 270°"
+ "0°, 90°, 180°, 270°": "0°, 90°, 180°, 270°",
+ "Ошибка: {message}": "Error: {message}",
+ "Бот {name}: {message}": "Bot {name}: {message}",
+ "Связь есть, но проверка не прошла: {error}": "Hay conexión, pero la comprobación falló: {error}",
+ "Локальный AI-ассистент · {version}": "Asistente de IA local · {version}"
 }
