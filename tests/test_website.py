@@ -138,7 +138,7 @@ def test_payment_pages_match_prices(site):
 
 
 def test_payment_page_links_resolve(site):
-    for pid in ("pro", "launch", "renewal"):
+    for pid in ("pro", "maxi", "launch", "renewal"):
         page = (site / "pay" / pid / "index.html").read_text(encoding="utf-8")
         for href in re.findall(r'(?:href|src)="([^"]+)"', page):
             if href.startswith(("http", "#", "mailto:")) or not href:
@@ -147,6 +147,36 @@ def test_payment_page_links_resolve(site):
             if target.strip("./").rstrip("/") == "docs":  # built separately by the Pages workflow
                 continue
             assert (site / "pay" / pid / target).exists(), f"{pid}: {href}"
+
+
+def test_maxi_payment_page_and_button(site):
+    """Макси: своя страница оплаты (сумма из site.json) и прямая кнопка на главной."""
+    config = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))
+    maxi = int(config["pricing"]["maxi_price"])
+    page = (site / "pay" / "maxi" / "index.html").read_text(encoding="utf-8")
+    assert f'value="{maxi}"' in page
+    assert "Fluxion Макси — лицензия на 1 год" in page
+    assert "yoomoney-payment-form" in page
+    index = (site / "index.html").read_text(encoding="utf-8")
+    button = re.search(r'id="plan-maxi">.*?<a class="button" href="([^"]+)">([^<]+)</a>', index, re.DOTALL)
+    assert button is not None and button.group(1) == "pay/maxi/" and button.group(2) == "Купить Макси"
+    price = re.search(r'id="plan-maxi">.*?<strong class="price">([^<]+)</strong>', index, re.DOTALL)
+    assert price is not None and str(maxi)[0] in price.group(1)  # «4 990 ₽» начинается с 4
+
+
+def test_maxi_button_without_yookassa_is_the_order_letter():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_site_maxi", ROOT / "scripts" / "build_site.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    base = {"pro_price": 1990, "renewal_price": 990, "maxi_price": 4990, "contact_email": "a@example.com"}
+    values = module.pricing_values(base)
+    assert values["MAXI_URL"].startswith("mailto:a@example.com")
+    assert values["MAXI_BUTTON"] == "Запросить Макси"
+    ready = {**base, "yookassa_shop_id": "1535874"}
+    values = module.pricing_values(ready)
+    assert values["MAXI_URL"] == "pay/maxi/" and values["MAXI_BUTTON"] == "Купить Макси"
 
 
 def test_thanks_page(site):

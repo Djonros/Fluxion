@@ -211,11 +211,14 @@ def pricing_values(pricing: dict) -> dict[str, str]:
         if maxi > 0
         else '<strong class="price">скоро</strong>'
     )
+    maxi_url = f"pay/maxi/" if yookassa_ready(pricing) and maxi > 0 else order_link(pricing["contact_email"])
+    maxi_label = "Купить Макси" if yookassa_ready(pricing) and maxi > 0 else "Запросить Макси"
     return {
         "PRO_PRICE_HTML": price_html,
         "PRO_PRICE_NOTE": html.escape(note),
         "MAXI_PRICE_HTML": maxi_html,
-        "MAXI_URL": html.escape(buy_pro_url(pricing), quote=True),  # пока та же страница оплаты
+        "MAXI_URL": html.escape(maxi_url, quote=True),
+        "MAXI_BUTTON": html.escape(maxi_label),
         "RENEWAL_PRICE": html.escape(format_price(int(pricing["renewal_price"]))),
         "BUY_PRO_URL": html.escape(buy_pro_url(pricing), quote=True),
         "RENEWAL_BUY_HTML": renewal_buy_html(pricing),
@@ -276,6 +279,13 @@ PAY_PRODUCTS = {
         "button": "Получить ключ",
         "price_key": "pro_price",
         "lead": "Лицензия Pro на одного человека: все версии программы в течение года после покупки, ключ работает на вашем компьютере без интернета.",
+    },
+    "maxi": {
+        "title": "Оплата лицензии Fluxion Макси",
+        "subject": "Fluxion Макси — лицензия на 1 год",
+        "button": "Получить ключ",
+        "price_key": "maxi_price",
+        "lead": "Лицензия Макси на одного человека: всё из Pro плюс GUI-агент — агент видит экран и работает в программах за вас. Все версии программы в течение года после покупки, ключ работает на вашем компьютере без интернета.",
     },
     "launch": {
         "title": "Fluxion Pro — стартовая цена",
