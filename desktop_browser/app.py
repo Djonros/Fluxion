@@ -8641,9 +8641,10 @@ def main() -> int:
 
             from licensing import feature_enabled
 
-            from .trial_gate import TrialWriteGate
+            from .trial_gate import ShellConfirmGate, TrialWriteGate
 
             trial_gate = TrialWriteGate()
+            shell_gate = ShellConfirmGate()
 
             def agent_factory(task: str, allow_write: bool, max_iter: int):
                 qs = QSettings("Fluxion", "Fluxion")
@@ -8659,6 +8660,7 @@ def main() -> int:
                     git_enabled=git_tools_enabled(qs),
                     lang=getattr(settings, "language", "auto"),
                     write_confirm=None if paid else trial_gate.confirm,
+                    shell_confirm=shell_gate.confirm,
                     # search_archive: the design archive, when on (read by the window before the start)
                     archive=getattr(window, "_agent_archive", None),
                     verify_mode=str(qs.value("agent/verify", "auto") or "auto"),
@@ -8674,6 +8676,7 @@ def main() -> int:
             )
             trial_gate.attach(window)
             trial_gate.changed.connect(window._on_trial_changed)
+            shell_gate.attach(window)
         except Exception as exc:
             rag_service = None
             window = FluxionWindow()

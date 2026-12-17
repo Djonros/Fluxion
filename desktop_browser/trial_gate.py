@@ -68,3 +68,52 @@ class TrialWriteGate(QObject):
             )
             self._answered.wait()
         return self._answer
+
+
+def ask_shell_command(parent: QWidget | None, command: str, shell: str) -> bool:
+    """The modal question about one shell command of the agent; True when allowed."""
+    box = QMessageBox(parent)
+    box.setWindowTitle(tr("Команда агента"))
+    box.setIcon(QMessageBox.Question)
+    box.setText(tr("Агент хочет выполнить команду в терминале. Разрешить?"))
+    box.setInformativeText(f"[{shell or 'auto'}] {command[:600]}")
+    allow = box.addButton(tr("Разрешить"), QMessageBox.AcceptRole)
+    box.addButton(tr("Отменить"), QMessageBox.RejectRole)
+    box.exec()
+    return box.clickedButton() is allow
+
+
+class ShellConfirmGate(QObject):
+    """``shell_confirm`` callback of the agent: asks about a changing command in the GUI thread."""
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._window: QWidget | None = None
+        self._answer = False
+        self._answered = threading.Event()
+
+    def attach(self, window: QWidget) -> None:
+        self._window = window
+
+    @Slot(str, str)
+    def _ask(self, command: str, shell: str) -> None:
+        """GUI-thread slot: ask and remember; never consumes trial attempts."""
+        allowed = False
+        try:
+            allowed = ask_shell_command(self._window, command, shell)
+        finally:
+            self._answer = allowed
+            self._answered.set()
+
+    def confirm(self, command: str, shell: str) -> bool:
+        """Return True when the user allowed the command; safe from any thread."""
+        self._answer = False
+        self._answered.clear()
+        if QThread.currentThread() == self.thread():
+            self._ask(command, shell)
+        else:
+            QMetaObject.invokeMethod(
+                self, "_ask", Qt.QueuedConnection, Q_ARG(str, command), Q_ARG(str, shell)
+            )
+            self._answered.wait()
+        return self._answer

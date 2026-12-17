@@ -231,6 +231,14 @@ _TOOLS_WRITE = """\
   git_commit <message>        - Commit the files you changed
 """
 
+_TOOLS_SHELL = """\
+  run_shell <command>         - Run ONE shell command (PowerShell on Windows, bash via
+                                WSL with "shell: bash" in JSON mode) and see its output.
+                                For external programs (blender, curl, pip), system queries
+                                (Get-Process, where) and builds — NOT for what a dedicated
+                                tool already does (read_file, grep, run_tests).
+"""
+
 _RULES_COMMON = """\
 Rules:
 - Exactly ONE Action per reply, then STOP. Never write "Observation:" yourself —
@@ -251,6 +259,18 @@ _RULES_WRITE = """\
 - After write_file or edit_file, run run_tests before finish. If you forget,
   the harness auto-runs tests and returns the result as an Observation.
 - Use git_status and git_diff to review your changes before committing.
+"""
+
+_RULES_SHELL = """\
+run_shell rules:
+- One command per call; no interactive modes (nano, vim, top, ssh without
+  -o BatchMode=yes). A command that changes something asks the user first.
+- Shells: powershell (Windows system tasks, cmdlets), bash (Git Bash: grep,
+  sed, awk, find, git, curl, jq), wsl (real Linux: apt, docker), cmd (only
+  to run old .bat/.cmd), auto (the default: powershell on Windows).
+- In bash on Windows paths look like /c/Users/..., not C:\\Users\\... .
+- If a dedicated tool can do it (read_file, grep, run_tests), use the tool,
+  not the terminal.
 """
 
 _EDIT_FORMAT = """\
@@ -275,20 +295,20 @@ Available tools:
 """
 
 REACT_SYSTEM_RO = (
-    _HEADER + _TOOLS_READ
+    _HEADER + _TOOLS_READ + _TOOLS_SHELL
     + "  finish <answer>             - Provide the final answer and stop\n\n"
     + "After each Action you will see an Observation with the tool result.\n"
     + "Continue until you have enough information, then use 'finish'.\n\n"
-    + _RULES_COMMON
+    + _RULES_COMMON + _RULES_SHELL
 )
 
 REACT_SYSTEM_RW = (
-    _HEADER + _TOOLS_READ + _TOOLS_WRITE
+    _HEADER + _TOOLS_READ + _TOOLS_SHELL + _TOOLS_WRITE
     + "  finish <answer>             - Provide the final answer and stop\n\n"
     + _EDIT_FORMAT + "\n"
     + "After each Action you will see an Observation with the tool result.\n"
     + "Continue until the task is done, then use 'finish'.\n\n"
-    + _RULES_COMMON + _RULES_WRITE
+    + _RULES_COMMON + _RULES_SHELL + _RULES_WRITE
 )
 
 
@@ -345,10 +365,49 @@ TOOL_SPECS: dict[str, tuple[str, list[tuple[str, str, bool, str]]]] = {
     "git_commit": ("Commit the files you changed", [
         ("message", _S, True, "commit message"),
     ]),
+    "run_shell": ("Run ONE shell command and see its output (PowerShell, bash, wsl, cmd)", [
+        ("command", _S, True, "the command to run; one command per call, no interactive modes"),
+        ("shell", _S, False, "powershell (default on Windows) | bash (Git Bash) | wsl | cmd | auto"),
+    ]),
     "finish": ("Give the final answer to the user and stop", [
         ("answer", _S, True, "final answer; may contain several lines and code blocks"),
     ]),
 }
+
+# ── run_shell: safety rules of the terminal tool ─────────────────────────────
+
+SHELL_TIMEOUT = 120            # seconds; a hung command does not stall the agent
+SHELL_OUTPUT_LIMIT = 6000      # chars given to the model
+SHELL_BAN_PATTERNS: tuple[re.Pattern, ...] = tuple(re.compile(p, re.IGNORECASE) for p in (
+    r"\brm\s+(-[a-z]*\s+)*-[a-z]*[rf]",            # rm -r / -f / -rf / -fr
+    r"\bdel\s+/[sq]",                               # del /s /q
+    r"\brmdir\s+/[sq]",
+    r"\bformat(\.com)?\b",
+    r"\breg\s+(delete|add|import)\b",
+    r"\bshutdown\b",
+    r"\btaskkill\s+/f",
+    r"\bStop-Process\s+.*-Force",
+    r"\bRemove-Item\s+\S+\s+-Recurse\b",
+    r"\bchmod\s+777\b",
+    r"\bsudo\s+rm\b",
+    r"\bmkfs\b",
+    r"\bdd\s+if=",
+    r"-Verb\s+RunAs",
+    r"\bStart-Process\s+\S+\s+-Verb\b",
+    r"\bshutdown\s+/[srt]",
+    r":\s*\{\s*:.*\}\s*;\s*:",                      # FORK BOMB classic form
+))
+SHELL_ASK_PATTERNS: tuple[re.Pattern, ...] = tuple(re.compile(p, re.IGNORECASE) for p in (
+    r"\bRemove-Item\b", r"\bdel\b", r"\brd\b", r"\bmv\b", r"\bMove-Item\b",
+    r"\brm\b", r"\brmdir\b", r"\bren\b", r"\bRename-Item\b",
+    r"\bpip\s+(install|uninstall)", r"\bchoco\b", r"\bwinget\b", r"\bapt(-get)?\s+install",
+    r"\bnpm\s+(install|ci|uninstall|i)\b", r"\bpip3?\s+install",
+    r"\bgit\s+(push|reset|clean|checkout\s+--|revert|rebase|merge)",
+    r"\bnet\s+(stop|start)", r"\bSet-Service\b", r"\bStop-Service\b",
+    r"\bSet-ItemProperty\b", r"\bNew-ItemProperty\b", r"\bregedit\b",
+    r"\bCopy-Item\b.*-Recurse", r"\bcurl\s+.*-o\b", r"\bInvoke-WebRequest\s+.*-OutFile\b",
+    r"\bchmod\b", r"\bchown\b",
+))
 
 
 def build_action_schema(tool_names: list[str]) -> dict:
@@ -412,6 +471,13 @@ def build_json_system_prompt(tool_names: list[str], allow_write: bool) -> str:
         "- The finish answer must tell the user what you did: which files you",
         "  created or changed, how to run or use them, and the key code (in a",
         "  ``` block) if the user asked for code.",
+        "- run_shell: one command per call, no interactive modes (ssh needs",
+        "  -o BatchMode=yes). Shells: powershell (Windows system tasks), bash",
+        "  (Git Bash: grep/sed/awk/find/git/curl/jq), wsl (apt, docker), cmd",
+        "  (only old .bat), auto = default. In bash on Windows paths look like",
+        "  /c/Users/... If a dedicated tool (read_file, grep, run_tests) can do",
+        "  it, use the tool, not the terminal. A command that changes something",
+        "  (delete, move, install, push) asks the user first.",
     ]
     if allow_write:
         lines += [
@@ -572,6 +638,7 @@ class CodingAgent:
         context_char_budget: int = _CONTEXT_CHAR_BUDGET,
         action_format: str = "auto",
         write_confirm: Callable[[str, str], bool] | None = None,
+        shell_confirm: Callable[[str, str], bool] | None = None,
         archive=None,
         verify_mode: str = "always",
     ):
@@ -590,6 +657,10 @@ class CodingAgent:
         self.max_iterations = max_iterations
         self.allow_write = allow_write
         self.write_confirm = write_confirm
+        # shell_confirm(command, shell) → bool: asked before a run_shell command that
+        # changes something (delete, move, install, push…); None — the command runs
+        # after the built-in safety rules alone (CLI mode, tests).
+        self.shell_confirm = shell_confirm
         # allow_exec=False (e.g. multi-tenant server) disables run_tests: pytest
         # executes project code (conftest.py) with the server's privileges.
         self.allow_exec = allow_exec
@@ -630,6 +701,7 @@ class CodingAgent:
             "search_code": self._tool_search_code,
             "search_archive": self._tool_search_archive,
             "run_tests": self._tool_run_tests,
+            "run_shell": self._run_shell_dispatch,
             "web_search": self._tool_web_search,
             "write_file": self._tool_write_file,
             "edit_file": self._tool_edit_file,
@@ -669,6 +741,7 @@ class CodingAgent:
             names.append("search_archive")
         if self.allow_exec:
             names.append("run_tests")
+            names.append("run_shell")
         if self.web_search is not None:
             names.append("web_search")
         if self.allow_write:
@@ -1057,6 +1130,9 @@ class CodingAgent:
         }
         if name in single:
             return name, field(single[name]), None
+        if name == "run_shell":
+            command, shell = field("command"), field("shell")
+            return name, command, lambda: self._tool_run_shell(command, shell)
         return name, "", None
 
     def _run_tool(
@@ -1812,6 +1888,97 @@ class CodingAgent:
             f"Tests failed (pytest exit code {result.returncode}); see output below.{note}",
             exit_code=result.returncode,
         )
+
+    # ── run_shell ─────────────────────────────────────────────────────
+
+    def _run_shell_dispatch(self, args: str) -> ToolResult:
+        """Text-mode entry: the whole Action line is the command, shell=auto."""
+        return self._tool_run_shell(args.strip(), "")
+
+    def _tool_run_shell(self, command: str, shell: str = "") -> ToolResult:
+        """Run ONE command through the chosen shell: powershell | bash | wsl | cmd | auto.
+
+        Safety: banned patterns are refused outright; patterns that change
+        something go through ``shell_confirm`` («Да» in the window) when it is
+        set. Output is capped, a hung command is killed by the timeout.
+        """
+        if not self.allow_exec:
+            return ToolResult("run_shell", command, "", False, "Running shell commands is disabled in this environment.")
+        command = (command or "").strip()
+        if not command:
+            return ToolResult("run_shell", "", "", False, "No command provided")
+        if len(command) > 8000:
+            return ToolResult("run_shell", command[:120] + "…", "", False,
+                              "The command is too long; split it into steps.")
+        shell = (shell or "auto").strip().lower()
+        for pattern in SHELL_BAN_PATTERNS:
+            if pattern.search(command):
+                return ToolResult(
+                    "run_shell", command, "", False,
+                    f"Refused: the command matches a forbidden pattern ({pattern.pattern}). "
+                    "The terminal cannot delete data wholesale, kill processes forcibly, "
+                    "change the registry or shut the machine down. Do the change with "
+                    "edit_file/write_file or ask the user.",
+                )
+        if self.shell_confirm is not None and any(p.search(command) for p in SHELL_ASK_PATTERNS):
+            if not self.shell_confirm(command, shell):
+                return ToolResult("run_shell", command, "", False,
+                                  "The user did not allow this command. Do not repeat it; "
+                                  "explain what you wanted to do and finish or pick another way.")
+
+        argv = self._shell_argv(shell, command)
+        if argv is None:
+            return ToolResult("run_shell", command, "", False,
+                              f"Shell «{shell}» is not available on this machine "
+                              "(bash needs Git Bash, wsl needs WSL installed).")
+        try:
+            result = subprocess.run(
+                argv,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=SHELL_TIMEOUT,
+                cwd=str(self.project_root),
+                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                **no_window(),
+            )
+        except subprocess.TimeoutExpired:
+            return ToolResult("run_shell", command, "", False,
+                              f"The command did not finish in {SHELL_TIMEOUT}s and was stopped. "
+                              "Interactive commands are not supported; run a one-shot variant.")
+        except FileNotFoundError:
+            return ToolResult("run_shell", command, "", False,
+                              f"Shell «{shell}» not found (bash needs Git Bash, wsl needs WSL).")
+        output = ((result.stdout or "") + "\n" + (result.stderr or "")).strip()
+        truncated = len(output) > SHELL_OUTPUT_LIMIT
+        if truncated:
+            output = _truncate_middle(output, SHELL_OUTPUT_LIMIT)
+        if result.returncode != 0:
+            return ToolResult("run_shell", command, output, False,
+                              f"Exit code {result.returncode}. Analyze the output and fix the command.",
+                              exit_code=result.returncode)
+        note = "\n... (truncated)" if truncated else ""
+        return ToolResult("run_shell", command, output + note, exit_code=0)
+
+    @staticmethod
+    def _shell_argv(shell: str, command: str) -> list[str] | None:
+        """The argv of one shell invocation; None when the shell is unavailable."""
+        if shell in ("", "auto"):
+            shell = "powershell" if os.name == "nt" else "bash"
+        if shell == "powershell":
+            exe = shutil.which("powershell") or shutil.which("pwsh")
+            return [exe, "-NoProfile", "-NonInteractive", "-Command", command] if exe else None
+        if shell == "cmd":
+            exe = os.environ.get("ComSpec") or shutil.which("cmd")
+            return [exe, "/d", "/s", "/c", command] if exe else None
+        if shell == "bash":
+            exe = shutil.which("bash")
+            return [exe, "-c", command] if exe else None
+        if shell == "wsl":
+            exe = shutil.which("wsl")
+            return [exe, "--", "bash", "-c", command] if exe else None
+        return None
 
     def _tool_web_search(self, args: str) -> ToolResult:
         query = args.strip()

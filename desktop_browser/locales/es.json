@@ -1346,5 +1346,7 @@
  "Ошибка: {message}": "Error: {message}",
  "Бот {name}: {message}": "Bot {name}: {message}",
  "Связь есть, но проверка не прошла: {error}": "Hay conexión, pero la comprobación falló: {error}",
- "Локальный AI-ассистент · {version}": "Asistente de IA local · {version}"
+ "Локальный AI-ассистент · {version}": "Asistente de IA local · {version}",
+ "Агент хочет выполнить команду в терминале. Разрешить?": "El agente quiere ejecutar un comando en la terminal. ¿Permitir?",
+ "Команда агента": "Comando del agente"
 }
