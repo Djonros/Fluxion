@@ -539,6 +539,36 @@ def test_the_window_adds_an_app_and_its_permissions(app, journal):
     main.deleteLater()
 
 
+def test_builtin_preset_fields_are_editable(app):
+    """Выбор пресета «Битрикс24 (Pro)» при уже выбранном типе MCP не менял kind —
+    _kind_changed не срабатывал, и поле адреса оставалось скрытым и неактивным (0.33.3)."""
+    from desktop_browser.assistant_dialog import AppDialog, preset_names
+
+    dialog = AppDialog(taken=set())
+    dialog.kind.setCurrentIndex(dialog.kind.findData("mcp"))
+    dialog.preset.setCurrentIndex(preset_names().index("Битрикс24 (Pro)") + 1)
+    dialog._use_preset()
+    assert dialog._builtin_server == "bitrix24"
+    assert dialog.server_url.isEnabled(), "поле адреса должно быть активным сразу после выбора пресета"
+    assert not dialog.command.isEnabled(), "команда встроенного сервера неизменяемая"
+    dialog.server_url.setText("https://portal.bitrix24.ru/rest/1/abc/")
+    value = dialog.value()
+    assert value["command"] == "{self}" and value["pro"] and value["env"]["B24_WEBHOOK"].endswith("/abc/")
+    # смена типа туда-обратно не должна разблокировать команду
+    dialog.kind.setCurrentIndex(dialog.kind.findData("cli"))
+    dialog.kind.setCurrentIndex(dialog.kind.findData("mcp"))
+    assert not dialog.command.isEnabled()
+    dialog.deleteLater()
+
+    saved = {"id": "bitrix24_pro", "name": "Битрикс24 (Pro)", "kind": "mcp", "enabled": True,
+             "cloud": False, "pro": True, "command": "{self}", "args": ["--mcp-server", "bitrix24"],
+             "env": {"B24_WEBHOOK": "https://demo/rest/1/x/"}, "url": "", "method": "GET",
+             "header": "", "description": "", "tools": {}}
+    dlg2 = AppDialog(app=saved, taken=set())
+    assert dlg2.server_url.isEnabled() and dlg2.server_url.text() == "https://demo/rest/1/x/"
+    dlg2.deleteLater()
+
+
 # ── «Почта» ──
 
 import imaplib  # noqa: E402

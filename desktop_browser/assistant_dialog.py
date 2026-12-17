@@ -277,14 +277,17 @@ class AppDialog(QDialog):
         self.url.setText(preset.get("url", ""))
         self.description.setText(preset.get("about", ""))
         self._preset_pro = bool(preset.get("pro"))
+        self._kind_changed()  # пресет мог не сменить kind: показываем поля встроенного сервера
 
     def _kind_changed(self) -> None:
         kind = self.kind.currentData()
+        builtin = self._builtin()
         for widget, kinds in ((self.args, ("mcp",)), (self.url, ("http",)), (self.method, ("http",)),
                               (self.header, ("http",)), (self.key, ("http",)),
                               (self.command, ("mcp", "cli")), (self.description, ("cli", "http"))):
             widget.setEnabled(kind in kinds)
-        builtin = self._builtin()
+        if builtin:
+            self.command.setEnabled(False)  # команда встроенного сервера неизменяемая
         for widget in (self.server_url, self.server_login, self.server_password):
             widget.setVisible(builtin)
         is_1c = self._builtin_server == "onec"
