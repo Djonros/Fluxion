@@ -12,6 +12,9 @@ rem   issue-key.bat client@mail.com 1m AB12-CD34-EF56-7890
 rem   issue-key.bat client@mail.com 1y AB12-CD34-EF56-7890 maxi
 rem   issue-key.bat client@mail.com days:14 AB12-CD34-EF56-7890
 rem   issue-key.bat client@mail.com perpetual AB12-CD34-EF56-7890 pro
+rem Планы:
+rem   pro  — все pro-функции (по умолчанию)
+rem   maxi — всё из Pro плюс GUI-агент
 rem Код устройства обязателен: каждый ключ привязывается к компьютеру клиента.
 rem Ключ печатается на экран и сохраняется в keys\issued\<email>-<stamp>.key
 rem Журнал выдачи: keys\issued\registry.jsonl
@@ -46,7 +49,7 @@ if "%EMAIL%"=="" (echo Email не указан & exit /b 1)
 
 if "%PLAN%"=="" (
     echo План:
-    echo   pro  - Pro (по умолчанию)
+    echo   pro  - все pro-функции (по умолчанию)
     echo   maxi - Макси: всё из Pro плюс GUI-агент
     set /p "PLAN=Выбор [pro/maxi]: "
 )
@@ -90,7 +93,7 @@ if "!DEVICE!"=="" (
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "STAMP=%%I"
 set "SAFE_EMAIL=%EMAIL:@=at%"
 set "SAFE_EMAIL=%SAFE_EMAIL:.=-%"
-set "OUTFILE=keys\issued\%SAFE_EMAIL%-%STAMP%.key"
+set "OUTFILE=keys\issued\%SAFE_EMAIL%-%STAMP%-%PLAN%.key"
 
 if not exist "keys\issued" mkdir "keys\issued"
 
@@ -103,12 +106,12 @@ if errorlevel 1 (
 )
 
 move /y "%OUTFILE%.tmp" "%OUTFILE%" >nul
-set /p "KEY="<nul
+set "KEY="
 for /f "usebackq delims=" %%K in ("%OUTFILE%") do set "KEY=%%K"
 
 echo.
 echo ──────────────────────────────────────────────
-echo Лицензионный ключ (сохранён в %OUTFILE%):
+echo Лицензионный ключ %PLAN% (сохранён в %OUTFILE%):
 echo.
 echo %KEY%
 echo.
