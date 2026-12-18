@@ -1362,5 +1362,9 @@
  "«GUI-агент» — функция Макси. Осталось пробных запусков: {n}. Запустить?": "«GUI agent» is a Maxi feature. Trial runs left: {n}. Run it?",
  "Пробный запуск не израсходован: попробуйте ещё раз.": "The trial run was not spent: try again.",
  "Останавливаю: агент завершит текущий шаг и выйдет.": "Stopping: the agent will finish the current step and exit.",
- "\nЭто функция Макси: нужна лицензия Макси (включает всё из Pro). Активировать: меню «Помощь» → «Лицензия…».": "\nThis is a Maxi feature: a Maxi license is needed (it includes everything from Pro). Activate: menu «Help» → «License…»."
+ "\nЭто функция Макси: нужна лицензия Макси (включает всё из Pro). Активировать: меню «Помощь» → «Лицензия…».": "\nThis is a Maxi feature: a Maxi license is needed (it includes everything from Pro). Activate: menu «Help» → «License…».",
+ "Обязателен для выпуска ключа: пришлите этот код на почту после оплаты — ключ будет выпущен привязанным к этому ПК.": "Required to issue a key: send this code by email after payment — the key will be issued bound to this PC.",
+ "Купить Макси…": "Buy Maxi…",
+ "Оплата Макси (всё из Pro плюс GUI-агент) на сайте Fluxion": "Maxi payment (everything from Pro plus the GUI agent) on the Fluxion site",
+ "<b>FREE:</b> чат, агент (чтение файлов), веб-поиск, RAG-индекс, мастер настройки<br><b>PRO:</b> запись файлов агентом, QLoRA-обучение, расширенный каталог моделей, помощник с Битрикс24/1С/КОМПАС/AutoCAD, отчёты и нормоконтроль<br><b>МАКСИ:</b> всё из Pro плюс GUI-агент — агент видит экран и работает в программах за вас": "<b>FREE:</b> chat, agent (file reading), web search, RAG index, setup wizard<br><b>PRO:</b> agent file writing, QLoRA training, extended model catalog, assistant with Bitrix24/1C/KOMPAS/AutoCAD, reports and drawing checks<br><b>MAXI:</b> everything from Pro plus the GUI agent — the agent sees the screen and works in your programs for you"
 }

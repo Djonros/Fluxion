@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from licensing import PRO, LicenseError
+from licensing import MAXI, PRO, LicenseError
 from licensing.fingerprint import device_code
 from licensing.store import (
     KEY_FILE_SUFFIXES,
@@ -29,6 +29,7 @@ from licensing.store import (
 from .i18n import tr
 
 PRO_BUY_URL = "https://djonros.github.io/Fluxion/pay/launch/"
+MAXI_BUY_URL = "https://djonros.github.io/Fluxion/pay/maxi/"
 PRO_RENEWAL_URL = "https://djonros.github.io/Fluxion/pay/renewal/"
 
 
@@ -37,7 +38,7 @@ def payment_url(lic=None) -> str:
     updates or expiry goes to the renewal page, the rest — to the buy page."""
     if lic is None:
         lic = load_activation()
-    if lic is not None and lic.plan == PRO and (lic.updates_lapsed or lic.is_expired):
+    if lic is not None and lic.plan in (PRO, MAXI) and (lic.updates_lapsed or lic.is_expired):
         return PRO_RENEWAL_URL
     return PRO_BUY_URL
 
@@ -71,15 +72,16 @@ class LicenseDialog(QDialog):
 
         plan_info = QLabel(
             tr("<b>FREE:</b> чат, агент (чтение файлов), веб-поиск, RAG-индекс, мастер настройки<br>"
-            "<b>PRO:</b> запись файлов агентом, QLoRA-обучение, облачные API-бэкенды, "
-            "расширенный каталог моделей (7B Q8_0, 14B, 32B)")
+            "<b>PRO:</b> запись файлов агентом, QLoRA-обучение, расширенный каталог моделей, "
+            "помощник с Битрикс24/1С/КОМПАС/AutoCAD, отчёты и нормоконтроль<br>"
+            "<b>МАКСИ:</b> всё из Pro плюс GUI-агент — агент видит экран и работает в программах за вас")
         )
         plan_info.setObjectName("licenseMessage")
         plan_info.setWordWrap(True)
         layout.addWidget(plan_info)
 
-        # The device code lets the buyer get a hardware-bound key: the site
-        # asks for it after payment, the issuer bakes it into the key.
+        # The device code is required: every key is bound to one computer,
+        # the issuer bakes the code into the key (issue-key.bat).
         device_row = QHBoxLayout()
         device_label = QLabel(tr("Код устройства:"))
         device_row.addWidget(device_label)
@@ -89,7 +91,9 @@ class LicenseDialog(QDialog):
         mono.setFamilies(["Consolas", "JetBrains Mono", "monospace"])
         self.device_code_label.setFont(mono)
         self.device_code_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.device_code_label.setToolTip(tr("Пришлите этот код после оплаты — ключ будет привязан к этому ПК."))
+        self.device_code_label.setToolTip(tr(
+            "Обязателен для выпуска ключа: пришлите этот код на почту после оплаты — "
+            "ключ будет выпущен привязанным к этому ПК."))
         self.copy_device_button = QPushButton(tr("Копировать"))
         self.copy_device_button.setObjectName("themeButton")
         self.copy_device_button.setToolTip(self.device_code_label.toolTip())
@@ -126,6 +130,10 @@ class LicenseDialog(QDialog):
         self.buy_button.setObjectName("themeButton")
         self.buy_button.setToolTip(tr("Оплата Pro на сайте Fluxion"))
         self.buy_button.clicked.connect(self._open_pro_page)
+        self.buy_maxi_button = QPushButton(tr("Купить Макси…"))
+        self.buy_maxi_button.setObjectName("themeButton")
+        self.buy_maxi_button.setToolTip(tr("Оплата Макси (всё из Pro плюс GUI-агент) на сайте Fluxion"))
+        self.buy_maxi_button.clicked.connect(self._open_maxi_page)
         close_button = QPushButton(tr("Закрыть"))
         close_button.setObjectName("themeButton")
         close_button.clicked.connect(self.accept)
@@ -133,6 +141,7 @@ class LicenseDialog(QDialog):
         buttons.addWidget(self.deactivate_button)
         buttons.addStretch()
         buttons.addWidget(self.buy_button)
+        buttons.addWidget(self.buy_maxi_button)
         buttons.addWidget(close_button)
         layout.addLayout(buttons)
 
@@ -152,7 +161,9 @@ class LicenseDialog(QDialog):
             self.expires_label.setText(tr("Срок: —"))
             self.deactivate_button.setEnabled(False)
         else:
-            if lic.is_pro:
+            if lic.is_maxi:
+                plan = "МАКСИ"
+            elif lic.is_pro:
                 plan = "PRO"
             elif lic.updates_lapsed and not lic.is_expired:
                 plan = tr("{value} (обновления закончились)", value=lic.plan.upper())
@@ -181,6 +192,10 @@ class LicenseDialog(QDialog):
     def _open_pro_page(self) -> None:
         """Open the payment page of the site in the system browser."""
         QDesktopServices.openUrl(QUrl(payment_url()))
+
+    def _open_maxi_page(self) -> None:
+        """Открыть страницу оплаты Макси в браузере."""
+        QDesktopServices.openUrl(QUrl(MAXI_BUY_URL))
 
     def _copy_device_code(self) -> None:
         QApplication.clipboard().setText(self.device_code_label.text())
