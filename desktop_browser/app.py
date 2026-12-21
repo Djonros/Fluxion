@@ -3142,6 +3142,17 @@ class FluxionWindow(QMainWindow):
         self._wire_sticky_scroll(self.messages)
         layout.addWidget(self.messages, 1)
 
+        # кнопка «вниз»: видна, когда читают историю выше конца чата
+        self.scroll_down_button = QToolButton(self.messages)
+        self.scroll_down_button.setObjectName("scrollDownButton")
+        self.scroll_down_button.setText("↓")
+        self.scroll_down_button.setAutoRaise(True)
+        self.scroll_down_button.setCursor(Qt.PointingHandCursor)
+        self.scroll_down_button.setToolTip(tr("Вниз к последнему сообщению"))
+        self.scroll_down_button.clicked.connect(self._scroll_chat_to_bottom)
+        self.scroll_down_button.hide()
+        self.messages.verticalScrollBar().valueChanged.connect(self._update_scroll_down_button)
+
         # ── предупреждения над вводом, не внутри скролла ─────────────
         self.banners = BannerStack()
         layout.addWidget(self.banners)
@@ -3501,6 +3512,33 @@ class FluxionWindow(QMainWindow):
             view.setProperty("sticky", value >= scrollbar.maximum() - STICKY_SCROLL_SLACK)
 
         scrollbar.valueChanged.connect(on_value)
+
+    def _update_scroll_down_button(self, value: int) -> None:
+        """Кнопка «вниз» видна, когда чат прокручен выше конца."""
+        button = getattr(self, "scroll_down_button", None)
+        if button is None:
+            return
+        bar = self.messages.verticalScrollBar()
+        away = value < bar.maximum() - STICKY_SCROLL_SLACK
+        button.setVisible(away and bar.maximum() > 0)
+        if away:
+            width = max(72, button.width())
+            height = button.sizeHint().height()
+            button.move(self.messages.width() - width - 14,
+                        self.messages.height() - height - 14)
+            button.raise_()
+
+    def _scroll_chat_to_bottom(self) -> None:
+        """Перемотка чата к последнему сообщению (кнопка «вниз»)."""
+        bar = self.messages.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        self.messages.setProperty("sticky", True)
+        self.scroll_down_button.hide()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        super().resizeEvent(event)
+        if getattr(self, "scroll_down_button", None) is not None and self.scroll_down_button.isVisible():
+            self._update_scroll_down_button(self.messages.verticalScrollBar().value())
 
     def _follow_scroll(self, view: QTextBrowser) -> None:
         """Scroll *view* to the bottom once the document is laid out, if it is sticky."""
@@ -7755,15 +7793,18 @@ class FluxionWindow(QMainWindow):
 
     def _refresh_license_badge(self) -> None:
         lic = load_activation()
+        is_maxi = lic is not None and lic.is_maxi
         is_pro = lic is not None and lic.is_pro
         act = getattr(self, "act_license", None)
         if act is not None:
-            act.setText(tr("Лицензия: PRO") if is_pro else tr("Лицензия: FREE"))
+            act.setText(tr("Лицензия: МАКСИ") if is_maxi else
+                        tr("Лицензия: PRO") if is_pro else tr("Лицензия: FREE"))
             act.setToolTip(lic.email if lic is not None else "")
         btn = getattr(self, "license_button", None)
         if btn is not None:
-            btn.setText("PRO" if is_pro else "FREE")
-            btn.setToolTip((tr("Лицензия PRO: ") + lic.email) if is_pro and lic.email else tr("Лицензия: FREE"))
+            btn.setText("МАКСИ" if is_maxi else "PRO" if is_pro else "FREE")
+            btn.setToolTip((tr("Лицензия МАКСИ: ") + lic.email) if is_maxi and lic.email else
+                           (tr("Лицензия PRO: ") + lic.email) if is_pro and lic.email else tr("Лицензия: FREE"))
             btn.setProperty("plan", "pro" if is_pro else "free")
             self.style().unpolish(btn)
             self.style().polish(btn)
@@ -8107,6 +8148,8 @@ class FluxionWindow(QMainWindow):
             QToolButton#plusButton {{ background: transparent; border: none; border-radius: 8px; padding: 6px; }}
             QToolButton#plusButton:hover, QToolButton#plusButton:pressed {{ background: {bg2}; }}
             QToolButton#plusButton::menu-indicator {{ image: none; width: 0px; }}
+            QToolButton#scrollDownButton {{ background: {bg2}; border: 1px solid {border}; border-radius: 15px; min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; font-size: 15px; color: {text1}; }}
+            QToolButton#scrollDownButton:hover {{ background: {accent}; border-color: {accent}; color: #ffffff; }}
             QToolButton#sendRound, QToolButton#stopRound {{ background: {primary}; border: none; border-radius: 17px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0px; }}
             QToolButton#sendRound:hover, QToolButton#stopRound:hover {{ background: #8B4BFF; }}
             QToolButton#sendRound:disabled {{ background: {bg2}; }}
@@ -8413,9 +8456,17 @@ class FluxionWindow(QMainWindow):
             return
 
         from .gui_agent_dialog import GuiAgentDialog
-        from fluxion.gui_agent import OllamaVisionBackend
+        from fluxion.gui_agent import EmbeddedVisionBackend, OllamaVisionBackend
 
-        backend = OllamaVisionBackend(base_url=self._ollama_host())
+        backend = None
+        try:  # встроенная llama.cpp-модель (файлы из «Связи с телефоном») — без Ollama
+            embedded = EmbeddedVisionBackend()
+            if embedded.check().ok:
+                backend = embedded
+        except Exception:
+            backend = None
+        if backend is None:
+            backend = OllamaVisionBackend(base_url=self._ollama_host())
 
         def check_status():
             QApplication.setOverrideCursor(Qt.WaitCursor)

@@ -1429,5 +1429,8 @@
  "Агент ещё работает. Остановить его и закрыть окно?": "El agente sigue trabajando. ¿Detenerlo y cerrar la ventana?",
  "Агент завершит текущий запрос к модели и выйдет.": "El agente terminará la solicitud actual al modelo y saldrá.",
  "Локальная модель видит экран. Каждое действие — только с вашего одобрения.": "El modelo local ve la pantalla. Cada acción solo con su aprobación.",
- "Проверяю результат…": "Verificando el resultado…"
+ "Проверяю результат…": "Verificando el resultado…",
+ "Лицензия МАКСИ: ": "Licencia MAXI: ",
+ "Лицензия: МАКСИ": "Licencia: MAXI",
+ "Вниз к последнему сообщению": "Abajo hasta el último mensaje"
 }

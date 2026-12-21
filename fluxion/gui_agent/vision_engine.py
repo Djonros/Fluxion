@@ -12,6 +12,7 @@ from __future__ import annotations
 import abc
 import json
 import re
+from pathlib import Path
 from typing import Literal
 
 import httpx
@@ -272,7 +273,109 @@ class ScriptedVisionBackend(VisionBackend):
                            detail="Тестовая модель")
 
 
+class EmbeddedVisionBackend(VisionBackend):
+    """Vision-модель в процессе Fluxion — без Ollama.
+
+    Использует встроенный llama.cpp (llama.dll из комплекта) с
+    ``Qwen25VLChatHandler``: те же файлы модели и mmproj, что качает
+    «Связь с телефоном» (phone/vision.py). Движок грузится при первом
+    запросе и выгружается после простоя — память не занята всегда.
+    """
+
+    def __init__(self, model: Path | None = None, mmproj: Path | None = None,
+                 timeout: float = 180.0, retries: int = 1) -> None:
+        from phone.vision import files as vision_files
+
+        self._vision_files = vision_files
+        if model is not None and mmproj is not None:
+            self._model, self._mmproj = Path(model), Path(mmproj)
+        else:
+            self._model, self._mmproj = vision_files({})
+        self.timeout = timeout
+        self.retries = retries
+        self._engine = None  # phone.vision.EmbeddedVision, лениво
+
+    def _get_engine(self):
+        if self._engine is None:
+            from phone.vision import EmbeddedVision, gpu_layers
+
+            self._engine = EmbeddedVision(self._model, self._mmproj, gpu_layers())
+        return self._engine
+
+    # ── транспорт:complete через phone.vision.EmbeddedVision ─────────
+    def _chat_once(self, system: str, content: list[dict]) -> str:
+        messages = [{"role": "system", "content": system},
+                    {"role": "user", "content": content}]
+        # temperature/max_tokens роли не играют: обработчик Qwen25VL требует этот формат
+        return self._get_engine().complete(messages, temperature=0.1, max_tokens=1024)
+
+    def _ask(self, system: str, content: list[dict], parser, error: str):
+        """Повторить запрос, пока модель не вернёт валидный JSON."""
+        last_error: Exception | None = None
+        for _attempt in range(self.retries + 1):
+            try:
+                return parser(self._chat_once(system, content))
+            except (ValueError, KeyError, TypeError, RuntimeError) as exc:
+                last_error = exc
+        raise VisionError(f"{error}: {last_error}")
+
+    # ── роли ──────────────────────────────────────────────────────────
+    def decide(self, data_url: str, goal: str, history: list[str],
+               plan: list[str] | None = None) -> GuiAction:
+        content: list[dict] = [{"type": "image_url", "image_url": {"url": data_url}}]
+        prompt = goal
+        if plan:
+            steps = "\n".join(f"{index}. {step}" for index, step in enumerate(plan, start=1))
+            prompt += (f"\n\nПлан (укажи plan_step — номер шага, к которому относится "
+                       f"действие; 0 — вне плана):\n{steps}")
+        if history:
+            recent = "\n".join(f"- {item}" for item in history[:6])
+            prompt += f"\n\nУже сделано (свежее сверху):\n{recent}\nДальше — одно следующее действие."
+        content.append({"type": "text", "text": prompt})
+        return self._ask(SYSTEM_PROMPT, content, parse_action,
+                         "встроенная модель зрения не ответила действием")
+
+    def plan(self, data_url: str, goal: str) -> list[str]:
+        content = [
+            {"type": "image_url", "image_url": {"url": data_url}},
+            {"type": "text", "text": f"Задача: {goal}\n\nСоставь план по этому экрану."},
+        ]
+        try:
+            return self._ask(SYSTEM_PLANNER, content, parse_plan,
+                             "встроенный планировщик не ответил планом")
+        except VisionError:
+            return []  # план не обязателен: задача продолжится по шагам
+
+    def assess(self, data_url: str, goal: str, plan: list[str] | None,
+               history: list[str]) -> Assessment:
+        plan_text = "\n".join(f"{index}. {step}" for index, step in enumerate(plan or [], start=1))
+        done_text = "\n".join(f"- {item}" for item in history[:8]) or "- (действий не было)"
+        content = [
+            {"type": "image_url", "image_url": {"url": data_url}},
+            {"type": "text", "text": (
+                f"Задача: {goal}\n\nПлан:\n{plan_text or '(плана нет)'}\n\n"
+                f"Что сделал агент:\n{done_text}\n\n"
+                "Проверь результат по скриншоту и ответь JSON."
+            )},
+        ]
+        return self._ask(SYSTEM_ASSESSOR, content, parse_assessment,
+                         "встроенный оценщик не ответил вердиктом")
+
+    def check(self, timeout: float = 2.5) -> ModelStatus:
+        """Файлы модели и mmproj на месте (без загрузки весов)."""
+        ok = self._model.is_file() and self._mmproj.is_file()
+        return ModelStatus(
+            ok=ok,
+            host="embedded",
+            model=self._model.name,
+            detail=("модель и mmproj на месте" if ok else
+                    f"нет файлов: {self._model} и/или {self._mmproj} — скачайте через "
+                    "«Связь с телефоном» (модель общая)"),
+        )
+
+
 __all__ = [
+    "EmbeddedVisionBackend",
     "GuiAction",
     "GuiActionName",
     "OllamaVisionBackend",

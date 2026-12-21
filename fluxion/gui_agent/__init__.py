@@ -17,6 +17,7 @@ from fluxion.gui_agent.preflight import ModelStatus, check_vision_model
 from fluxion.gui_agent.safety_manager import SafetyManager
 from fluxion.gui_agent.screen_capture import Screenshot, capture
 from fluxion.gui_agent.vision_engine import (
+    EmbeddedVisionBackend,
     GuiAction,
     OllamaVisionBackend,
     ScriptedVisionBackend,
@@ -30,6 +31,7 @@ __all__ = [
     "AgentEvent",
     "ApprovalRequest",
     "Assessment",
+    "EmbeddedVisionBackend",
     "ExecutionResult",
     "GuiAction",
     "GuiTaskResult",
