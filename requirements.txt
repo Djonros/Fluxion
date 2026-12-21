@@ -29,6 +29,13 @@ PySide6>=6.10
 # QR code in «Связь с телефоном» (pure Python)
 segno>=1.6
 
+# GUI-агент (Макси): скриншот → действие. pydantic проверяет ответ модели,
+# mss снимает экран, pyautogui кликает, uiautomation ищет элементы Windows.
+pydantic>=2.0
+mss>=9.0
+pyautogui>=0.9.54; sys_platform == "win32"
+uiautomation>=2.0.18; sys_platform == "win32"
+
 # Voice input and output (voice/): speech recognition and the microphone;
 # answers are read aloud by the Windows voices through pywin32
 faster-whisper>=1.1

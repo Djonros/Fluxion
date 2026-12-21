@@ -1,0 +1,47 @@
+# Inference / RAG / Web / CLI  (Python 3.11+; release builds use 3.14)
+httpx>=0.27
+socksio>=1.0  # SOCKS5 proxy of the messenger bots (bots/base.py)
+pyyaml>=6.0
+python-dotenv>=1.0
+prompt_toolkit>=3.0
+rich>=13.0
+tiktoken>=0.8
+numpy>=2.0
+
+# RAG (Phase 2)
+chromadb>=0.5.0
+tree-sitter>=0.23
+tree-sitter-python>=0.23
+flashrank>=0.2
+pypdf>=5.0  # PDF text for the project index (rag/documents.py)
+openpyxl>=3.1  # Excel reports of a KOMPAS assembly (cad/report.py)
+ezdxf>=1.3  # AutoCAD drawings for the norm control (cad/drawing.py)
+pillow>=10.0  # scans of the design archive before the OCR (rag/ocr.py)
+
+# Web (Phase 4)
+trafilatura>=1.12
+
+# Licensing (Phase 14)
+cryptography>=42
+
+# Desktop UI
+PySide6>=6.10
+# QR code in «Связь с телефоном» (pure Python)
+segno>=1.6
+
+# GUI-агент (Макси): скриншот → действие. pydantic проверяет ответ модели,
+# mss снимает экран, pyautogui кликает, uiautomation ищет элементы Windows.
+pydantic>=2.0
+mss>=9.0
+pyautogui>=0.9.54; sys_platform == "win32"
+uiautomation>=2.0.18; sys_platform == "win32"
+
+# Voice input and output (voice/): speech recognition and the microphone;
+# answers are read aloud by the Windows voices through pywin32
+faster-whisper>=1.1
+sounddevice>=0.5
+soundfile>=0.13  # voice messages of the bots: OGG/Opus, MP3 (bots/audio.py)
+pywin32>=306; sys_platform == "win32"
+
+# «Личный помощник» (assistant/): changes of the watched folders as Windows reports them
+watchdog>=4.0

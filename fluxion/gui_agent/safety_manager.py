@@ -113,6 +113,11 @@ class SafetyManager:
             return True
         if action == "scroll":
             return True
+        if action == "key":
+            if is_dangerous_key(key_l):
+                self.last_violation = f"клавиша «{key_l}» — выход из системы или потеря данных"
+                return False
+            return True
         self.last_violation = f"неизвестное действие «{action}»"
         return False
 

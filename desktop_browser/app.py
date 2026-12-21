@@ -8394,17 +8394,59 @@ class FluxionWindow(QMainWindow):
         dialog.deleteLater()
 
     def _open_gui_agent(self) -> None:
-        """Связь → «GUI-агент…»: экранная автоматизация по задаче словами (Макси, 3 пробных запуска)."""
+        """Связь → «GUI-агент…»: экранная автоматизация по задаче словами (Макси, 3 пробных запуска).
+
+        Preflight идёт до вопроса о пробном запуске и до ``gui_trial_consume``:
+        если Ollama не запущена или модели нет, запуск не начинается и попытка
+        не сгорает. Причина и команда ``ollama pull`` видны в диалоге.
+        """
         from licensing import MAXI_FEATURES, gui_trial_consume, gui_trial_remaining, feature_enabled
         from PySide6.QtWidgets import QMessageBox
 
         feature = next(iter(MAXI_FEATURES))
         paid = feature_enabled(feature)
+        if not paid and gui_trial_remaining() <= 0:
+            QMessageBox.information(self, tr("GUI-агент"), tr(
+                "«GUI-агент» — функция Макси: агент видит экран и работает в программах за вас. "
+                "Пробные запуски на этом компьютере закончились. Нужна лицензия Макси "
+                "(включает всё из Pro): меню «Помощь» → «Лицензия…»."))
+            return
+
+        from .gui_agent_dialog import GuiAgentDialog
+        from fluxion.gui_agent import OllamaVisionBackend
+
+        backend = OllamaVisionBackend(base_url=self._ollama_host())
+
+        def check_status():
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            try:
+                return backend.check()
+            finally:
+                QApplication.restoreOverrideCursor()
+
+        status = check_status()
+        while not status.ok:
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Warning)
+            box.setWindowTitle(tr("GUI-агент"))
+            box.setText(tr("Локальная модель зрения не готова."))
+            box.setInformativeText(
+                str(status.detail) + "\n\n" +
+                (tr("Запуск не начат, пробный запуск не израсходован. "
+                    "Сначала подготовьте модель.")
+                 if not paid else
+                 tr("Запуск не начат. Сначала подготовьте модель.")))
+            retry = box.addButton(tr("Проверить снова"), QMessageBox.AcceptRole)
+            box.addButton(tr("Отмена"), QMessageBox.RejectRole)
+            box.exec()
+            if box.clickedButton() is not retry:
+                return
+            status = check_status()
+
         if not paid:
             remaining = gui_trial_remaining()
             if remaining <= 0:
                 QMessageBox.information(self, tr("GUI-агент"), tr(
-                    "«GUI-агент» — функция Макси: агент видит экран и работает в программах за вас. "
                     "Пробные запуски на этом компьютере закончились. Нужна лицензия Макси "
                     "(включает всё из Pro): меню «Помощь» → «Лицензия…»."))
                 return
@@ -8419,11 +8461,9 @@ class FluxionWindow(QMainWindow):
                 QMessageBox.information(self, tr("GUI-агент"), tr(
                     "Пробный запуск не израсходован: попробуйте ещё раз."))
                 return
-        from .gui_agent_dialog import GuiAgentDialog
-        from fluxion.gui_agent import OllamaVisionBackend
 
-        backend = OllamaVisionBackend()
-        dialog = GuiAgentDialog(self, vision=backend, window_title="")
+        dialog = GuiAgentDialog(self, vision=backend, window_title="",
+                                theme=getattr(self, "theme", None))
         dialog.exec()
         dialog.deleteLater()
 

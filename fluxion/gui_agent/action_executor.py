@@ -102,6 +102,10 @@ class ActionExecutor:
         clean = (key or "").strip().lower()
         if not clean:
             return ExecutionResult(False, "skipped", "клавиша не указана")
+        from fluxion.gui_agent.safety_manager import is_dangerous_key
+
+        if is_dangerous_key(clean):
+            return ExecutionResult(False, "keyboard", f"клавиша {clean} запрещена безопасностью")
         try:
             import pyautogui
 
