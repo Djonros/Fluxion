@@ -701,6 +701,67 @@ class GuiAgentDialog(QDialog):
         self.approve_button.setDefault(False)
         self.reason.clear()
 
+    # ── телефон: статус, стоп, одобрение (phone/agents.py, AgentBridge) ──
+    #
+    # Методы зовутся из потока phone-сервера: resolve() у ApprovalRequest
+    # потокобезопасен (lock + Event), ленты читаются в один вызов. Решение
+    # с телефона равносильно нажатию «Да»/«Отклонить» в окне: окно при этом
+    # обновит ленту по событию resolve (pending уйдёт в _on_approval-путь).
+
+    def phone_status(self) -> dict:
+        """GET /v1/agents: что агент делает и ждёт ли он одобрения."""
+        pending = self._pending
+        steps = len(self._step_items)
+        plan = self._plan_steps or []
+        return {
+            "available": True,
+            "running": bool(self._running),
+            "paused": bool(self._control is not None and self._control.paused()),
+            "goal": self.task.text().strip(),
+            "step": steps,
+            "steps_total": len(plan) or None,
+            "pending_approval": None if pending is None else {
+                "action_id": str(id(pending)),
+                "step": pending.step,
+                "action": pending.action.action,
+                "target": pending.action.target_element,
+                "text_to_type": (pending.action.text_to_type or "")[:200],
+                "details": self._approval_details(pending.action),
+            },
+        }
+
+    def phone_stop(self) -> dict:
+        """POST /v1/agents/stop: то же, что кнопка «Остановить» в окне."""
+        if not self._running:
+            return {"available": True, "stopped": False, "reason": "Агент не запущен"}
+        self._stop()
+        return {"available": True, "stopped": True}
+
+    def phone_approve(self, action_id: str, approve: bool, reason: str = "") -> dict:
+        """POST /v1/agents/approve: «Да»/«Отклонить» для ждущего действия."""
+        pending = self._pending
+        if pending is None:
+            return {"available": True, "resolved": False,
+                    "reason": "Нет действия, ждущего одобрения"}
+        if action_id and str(action_id) != str(id(pending)):
+            return {"available": True, "resolved": False,
+                    "reason": "Действие устарело — на телефоне пришёл старый статус"}
+        resolved = pending.resolve(approve, reason)
+        if not resolved:
+            return {"available": True, "resolved": False, "reason": "Действие уже решено"}
+        self._pending = None
+        self._hide_approval()
+        if approve:
+            self._set_status(tr("Работает"), self._c["ok"])
+            self._append_log(tr("Действие одобрено с телефона."))
+            self.pause_button.setEnabled(True)
+        else:
+            self._set_status(tr("Работает"), self._c["ok"])
+            self._append_log(tr("Действие отклонено с телефона: {reason}",
+                                reason=reason or tr("без причины")))
+            self.pause_button.setEnabled(True)
+        return {"available": True, "resolved": True, "approved": approve}
+
     def _approval_details(self, action) -> str:
         """Аргументы действия простыми словами — что именно одобряет человек."""
         if action.action == "click":

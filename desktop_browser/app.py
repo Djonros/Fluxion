@@ -8340,6 +8340,7 @@ class FluxionWindow(QMainWindow):
     def start_phone(self) -> None:
         """Start the server for the phone when it is turned on (at launch and after its window)."""
         from phone import config
+        from phone.agents import AgentBridge
         from phone.server import Link
 
         from .phone_dialog import PhoneHost
@@ -8352,8 +8353,11 @@ class FluxionWindow(QMainWindow):
         if getattr(self, "_phone_host", None) is None:
             self._phone_host = PhoneHost(self)
             self._phone_host.asked.connect(self._on_phone_asked)
+        if getattr(self, "_agent_bridge", None) is None:
+            self._agent_bridge = AgentBridge()
         host = getattr(getattr(self, "settings", None), "ollama_host", "") or "http://localhost:11434"
-        link = Link(cfg, host, lambda: getattr(self, "backend", None), on_request=self._phone_host.asked.emit)
+        link = Link(cfg, host, lambda: getattr(self, "backend", None), on_request=self._phone_host.asked.emit,
+                    agent_bridge=self._agent_bridge)
         try:
             port = link.start()
         except OSError as exc:
@@ -8515,7 +8519,14 @@ class FluxionWindow(QMainWindow):
 
         dialog = GuiAgentDialog(self, vision=backend, window_title="",
                                 theme=getattr(self, "theme", None))
+        # мост «телефон → агент»: пока диалог открыт, телефон видит статус,
+        # может остановить агента и одобрить действие
+        bridge = getattr(self, "_agent_bridge", None)
+        if bridge is not None:
+            bridge.register(dialog.phone_status, dialog.phone_stop, dialog.phone_approve)
         dialog.exec()
+        if bridge is not None:
+            bridge.unregister()
         dialog.deleteLater()
 
     def _send_helper_message(self, task: str, shown: str) -> None:

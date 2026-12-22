@@ -93,15 +93,18 @@ def lan_addresses() -> list[str]:
 
 class PhoneServer:
     """``vision`` picks the vision engine (may raise VisionUnavailable); ``chat_backend`` returns
-    the window's model backend or None; ``on_request`` tells the window what a phone asked."""
+    the window's model backend or None; ``on_request`` tells the window what a phone asked.
+    ``agent_bridge`` — мост управления агентами (статус/стоп/одобрение), None = выключен."""
 
-    def __init__(self, code: str, port: int, vision, chat_backend, host: str = "0.0.0.0", on_request=None):
+    def __init__(self, code: str, port: int, vision, chat_backend, host: str = "0.0.0.0", on_request=None,
+                 agent_bridge=None):
         self.code = code
         self.port = port
         self.host = host
         self.vision = vision
         self.chat_backend = chat_backend
         self.on_request = on_request or (lambda text: None)
+        self.agent_bridge = agent_bridge
         self.httpd: ThreadingHTTPServer | None = None
         self.thread: threading.Thread | None = None
         self.vision_lock = threading.Lock()  # one photo at a time: the model is big
@@ -140,6 +143,25 @@ class PhoneServer:
         return hmac.compare_digest(given.encode(), self.code.strip().upper().encode())
 
     # ── answers ───────────────────────────────────────────────────────────────
+
+    def agents_status(self) -> dict:
+        """Состояние агентов для телефона; None-мост = нет запущенных агентов."""
+        bridge = self.agent_bridge
+        if bridge is None:
+            return {"available": False, "reason": "Агенты не запущены"}
+        return bridge.status()
+
+    def agents_stop(self) -> dict:
+        bridge = self.agent_bridge
+        if bridge is None:
+            return {"available": False, "reason": "Агенты не запущены"}
+        return bridge.stop()
+
+    def agents_approve(self, action_id: str, approve: bool, reason: str = "") -> dict:
+        bridge = self.agent_bridge
+        if bridge is None:
+            return {"available": False, "reason": "Агенты не запущены"}
+        return bridge.approve(action_id, approve, reason)
 
     def answer_vision(self, messages: list, temperature: float, max_tokens: int) -> tuple[str, str]:
         with self.vision_lock:
@@ -200,12 +222,35 @@ class _Handler(BaseHTTPRequestHandler):
                 {"id": CHAT_MODEL, "object": "model", "owned_by": "fluxion"},
                 {"id": VISION_MODEL, "object": "model", "owned_by": "fluxion"},
             ]})
+        if path == "/v1/agents":
+            return self._json(200, {"ok": True, "agents": self.owner.agents_status()})
         self._error(404, "Нет такого адреса")
 
     def do_POST(self):
         path = self.path.split("?")[0].rstrip("/")
         if not self.owner.authorized(self.headers.get("Authorization")):
             return self._error(401, "Неверный код сопряжения")
+        if path in ("/v1/agents/approve", "/v1/agents/stop"):
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            body: dict = {}
+            if length > 0 and length <= MAX_BODY:
+                try:
+                    body = json.loads(self.rfile.read(length))
+                    if not isinstance(body, dict):
+                        raise ValueError
+                except (ValueError, TypeError):
+                    return self._error(400, "Тело запроса не JSON-объект")
+            if path == "/v1/agents/stop":
+                return self._json(200, {"ok": True, **self.owner.agents_stop()})
+            action_id = str(body.get("action_id") or "")
+            approve = body.get("approve") is True
+            reason = str(body.get("reason") or "")
+            if not approve and not action_id:
+                return self._error(400, "Нужен action_id действия")
+            return self._json(200, {"ok": True, **self.owner.agents_approve(action_id, approve, reason)})
         if path != "/v1/chat/completions":
             return self._error(404, "Нет такого адреса")
         try:
@@ -267,14 +312,15 @@ class _Handler(BaseHTTPRequestHandler):
 class Link:
     """What the window holds: the server and the vision engine kept between photos."""
 
-    def __init__(self, cfg: dict, ollama_host: str, chat_backend, on_request=None):
+    def __init__(self, cfg: dict, ollama_host: str, chat_backend, on_request=None, agent_bridge=None):
         from . import vision
 
         self.cfg = cfg
         self.ollama_host = ollama_host
         self.engine = None
         self._vision = vision
-        self.server = PhoneServer(cfg["code"], cfg["port"], self._pick, chat_backend, on_request=on_request)
+        self.server = PhoneServer(cfg["code"], cfg["port"], self._pick, chat_backend, on_request=on_request,
+                                  agent_bridge=agent_bridge)
         self._stop = threading.Event()
         self._sweeper = threading.Thread(target=self._sweep, daemon=True, name="fluxion-phone-idle")
 

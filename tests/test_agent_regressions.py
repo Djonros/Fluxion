@@ -225,6 +225,56 @@ class TestEdit:
         assert not agent._tool_write_file(".env\nX=1\n").success
 
 
+# ── ревизор: суб-агент, перечитывающий диф до тестов ─────────────────────
+
+class TestReviewer:
+    def _review_agent(self, tmp_path, review_jsons):
+        agent, backend = _agent(tmp_path, [], allow_write=True, verify_after_write=False)
+        reviews = list(review_jsons)
+        calls: list[list[dict]] = []
+
+        def fake_generate(messages, gen=None):
+            calls.append(messages)
+            if any("ревизор" in m.get("content", "").lower() for m in messages if m["role"] == "system"):
+                return reviews.pop(0) if reviews else '{"ok": true, "summary": ""}'
+            raise AssertionError("generate вызван не по сценарию")
+
+        backend.generate.side_effect = fake_generate
+        agent._dirty_files.add("work.py")
+        agent._last_task = "задача"
+        return agent, calls
+
+    def test_review_changes_returns_issues_from_diff(self, tmp_path):
+        from unittest.mock import patch
+
+        agent, calls = self._review_agent(
+            tmp_path, ['{"ok": false, "summary": "плохо", "issues": ["work.py: теряется возврат"]}'])
+        with patch.object(type(agent), "_dispatch_tool") as dispatch:
+            dispatch.return_value = ToolResult("git_diff", "", "diff --git a/work.py", True)
+            review = agent.review_changes()
+        assert review["ok"] is False and review["issues"] == ["work.py: теряется возврат"]
+        sent = calls[0][-1]["content"]
+        assert "задача" in sent and "git diff" in sent
+
+    def test_review_budget_limits_the_calls(self):
+        from unittest.mock import patch
+
+        agent, calls = self._review_agent(Path("."), [])
+        with patch.object(type(agent), "_dispatch_tool") as dispatch:
+            dispatch.return_value = ToolResult("git_diff", "", "diff", True)
+            for _ in range(5):
+                agent.review_changes()
+        assert agent._review_used == 2                       # бюджет 2 прохода
+        assert len(calls) == 2                               # модель звали дважды
+        assert agent.review_changes()["issues"] == []        # дальше — сразу пусто, без запроса
+        assert len(calls) == 2
+
+    def test_broken_review_json_does_not_crash(self, tmp_path):
+        agent, _ = self._review_agent(tmp_path, ["не JSON вообще"])
+        review = agent.review_changes()
+        assert review["ok"] is True and review["issues"] == []
+
+
 # ── tests / verification ─────────────────────────────────────────────────────
 
 class TestVerification:

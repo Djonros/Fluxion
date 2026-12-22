@@ -125,6 +125,7 @@ _REPEAT_OBSERVATION = (
 )
 
 _VERIFY_BUDGET = 2
+_REVIEW_BUDGET = 2   # ревизор: не больше двух проходов на задачу
 # «Проверять правки тестами»: "auto" — only a project with tests of its own (else a quiet syntax
 # check), "always" — every change, "never" — no check
 VERIFY_MODES = ("auto", "always", "never")
@@ -689,6 +690,9 @@ class CodingAgent:
         self._tests_ok = False
         self._syntax_only = False
         self._pytest_missing = False
+        self._review_used = 0
+        self._review_pending_done = False
+        self._last_task = ""
         self._tool_fail_streak: dict[str, int] = {}
         self._verify_used = 0
         self._checkpointed = False
@@ -849,6 +853,9 @@ class CodingAgent:
         stalled = 0
         generated_ok = False
         self._tool_fail_streak = {}
+        self._review_used = 0
+        self._review_pending_done = False
+        self._last_task = task
         self._lang_target = resolve_target(self.lang, task)
         self._lang_fixes = 0
         messages: list[dict[str, str]] = [
@@ -1025,6 +1032,19 @@ class CodingAgent:
                     seen_actions.clear()
                     self._tool_fail_streak.clear()
                 step.observation = self._format_observation(tool_result) + futility_note
+
+            # ревизор: после первой правки перечитывает диф и отдаёт замечания агенту
+            if self.allow_write and self._dirty_files and not self._review_pending_done \
+                    and tool_name in ("write_file", "edit_file"):
+                review_note = self._maybe_review()
+                if review_note:
+                    messages.append({
+                        "role": "user",
+                        "content": f"Observation:\n{review_note}",
+                    })
+                    result.steps.append(step)
+                    yield step
+                    continue
 
             messages.append({
                 "role": "user",
@@ -1296,6 +1316,59 @@ class CodingAgent:
             self._tests_ok = True
             self._dirty_files.clear()
         return note
+
+    # ── ревизор: отдельная роль, перечитывающая диф до тестов ────────────
+
+    REVIEW_SYSTEM = """\
+Ты — ревизор кода Fluxion. Тебе дают задачу и git diff правок. Найди
+реальные проблемы В ЭТОМ дифе: логические ошибки, сломанные вызовы, неучтённые
+ветки, расхождение с задачей, потерянные ресурсы/файлы. Не выдумывай стилистические
+замечания и не предлагай архитектурные переработки. Ответь РОВНО одним JSON:
+{"ok": true, "summary": "краткое подтверждение, что диф корректен"}
+{"ok": false, "summary": "итог", "issues": ["проблема 1", "проблема 2"]}
+Каждая проблема — одной фразой с именем файла. Максимум 5 самых важных.
+"""
+
+    def review_changes(self) -> dict:
+        """Ревизия дифа отдельным запросом: {ok, summary, issues}.
+
+        Отдельная роль суб-агента: тот же backend, другой системный промпт.
+        Ошибки не роняют агент — ревизия недоступна, тесты остаются главными.
+        """
+        if not self._dirty_files or self._review_used >= _REVIEW_BUDGET:
+            return {"ok": True, "summary": "", "issues": []}
+        self._review_used += 1
+        diff = self._dispatch_tool("git_diff", "")
+        if not diff.success or not diff.output.strip():
+            return {"ok": True, "summary": "", "issues": []}  # не репо или всё закоммичено
+        files = ", ".join(sorted(self._dirty_files))
+        messages = [
+            {"role": "system", "content": self.REVIEW_SYSTEM},
+            {"role": "user", "content": f"Задача: {self._last_task}\n\nФайлы: {files}\n\ngit diff:\n{diff.output[:8000]}"},
+        ]
+        try:
+            raw = self._generate(messages)
+            obj = _extract_json_object(raw or "")
+            if not isinstance(obj, dict):
+                return {"ok": True, "summary": "", "issues": []}
+            issues = [str(i) for i in (obj.get("issues") or []) if str(i).strip()][:5]
+            return {"ok": bool(obj.get("ok", not issues)), "summary": str(obj.get("summary") or ""),
+                    "issues": issues}
+        except Exception:
+            return {"ok": True, "summary": "", "issues": []}  # ревизия не ломает цикл
+
+    def _maybe_review(self) -> str | None:
+        """Отдать замечания ревизора агенту как Observation один раз за правки."""
+        if self._review_pending_done:
+            return None
+        self._review_pending_done = True
+        review = self.review_changes()
+        if review["issues"]:
+            return (
+                "[review] Ревизор нашёл проблемы в правках:\n- " + "\n- ".join(review["issues"])
+                + "\nИсправь их (edit_file) и запусти run_tests."
+            )
+        return None
 
     def _syntax_gate(self, files: str, reason: str) -> tuple[bool, str]:
         errors = self._syntax_errors()

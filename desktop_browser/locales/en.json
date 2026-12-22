@@ -1432,5 +1432,7 @@
  "Проверяю результат…": "Verifying the result…",
  "Лицензия МАКСИ: ": "MAXI license: ",
  "Лицензия: МАКСИ": "License: MAXI",
- "Вниз к последнему сообщению": "Down to the last message"
+ "Вниз к последнему сообщению": "Down to the last message",
+ "Действие одобрено с телефона.": "The action was approved from the phone.",
+ "Действие отклонено с телефона: {reason}": "The action was rejected from the phone: {reason}"
 }
