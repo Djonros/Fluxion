@@ -700,6 +700,7 @@ class ModelImportWorker(QThread):
 
     done = Signal(str)
     failed = Signal(str)
+    progress = Signal(int, int)  # done_bytes, total_bytes (копирование с диска)
 
     def __init__(self, source_path: str | None = None, parent=None):
         super().__init__(parent)
@@ -711,7 +712,8 @@ class ModelImportWorker(QThread):
         mm = ModelManager()
         try:
             if self.source_path:
-                item = mm.import_from_disk(self.source_path)
+                report = lambda d, t: self.progress.emit(d, t)  # noqa: E731
+                item = mm.import_from_disk(self.source_path, on_progress=report)
                 self.done.emit(tr("Импортирована модель: {filename}", filename=item.filename))
                 return
             imported = mm.import_from_ollama()
@@ -3628,6 +3630,26 @@ class FluxionWindow(QMainWindow):
         stats.addWidget(self.embed_chip)
         stats.addStretch()
         card_layout.addLayout(stats)
+
+        # ── прогресс индексации: бар + счётчик, виден только во время работы ──
+        self.index_progress_row = QWidget()
+        index_row = QHBoxLayout(self.index_progress_row)
+        index_row.setContentsMargins(0, 0, 0, 0)
+        index_row.setSpacing(10)
+        self.index_bar = QProgressBar()
+        self.index_bar.setObjectName("indexBar")
+        self.index_bar.setRange(0, 100)
+        self.index_bar.setValue(0)
+        self.index_bar.setTextVisible(False)
+        index_row.addWidget(self.index_bar, 1)
+        self.index_counter = QLabel(tr("— из —"))
+        self.index_counter.setObjectName("subtitle")
+        index_row.addWidget(self.index_counter)
+        self.index_file = QLabel("")
+        self.index_file.setObjectName("subtitle")
+        index_row.addWidget(self.index_file, 1)
+        self.index_progress_row.setVisible(False)
+        card_layout.addWidget(self.index_progress_row)
         layout.addWidget(card)
 
         # ── баннеры: движок и реиндекс ───────────────────────────────
@@ -3749,6 +3771,11 @@ class FluxionWindow(QMainWindow):
         self.indexing = True
         self.index_button.setEnabled(False)
         self.index_stop_button.setVisible(True)
+        # прогресс наглядно: бар + счётчик над логом
+        self.index_progress_row.setVisible(True)
+        self.index_bar.setRange(0, 0)  # неопределённый, пока не известен total
+        self.index_counter.setText(tr("подготовка…"))
+        self.index_file.setText("")
         self.index_status.setText(tr("Индексация… первая загрузка модели эмбеддингов может занять время."))
         self.project_view.setHtml(tr("<p><b>Индексация:</b> {value}</p>", value=html.escape(path)))
 
@@ -3763,9 +3790,17 @@ class FluxionWindow(QMainWindow):
         if not self.indexing:
             return
         if total and done < total:
+            self.index_bar.setRange(0, 100)
+            self.index_bar.setValue(round((done + 1) * 100 / total))
+            self.index_counter.setText(tr("{done} из {total}", done=done + 1, total=total))
+            short = name if len(name) <= 46 else "…" + name[-45:]
+            self.index_file.setText(short)
             self.index_status.setText(tr("Индексация: {done} из {total} — {name}", done=done + 1, total=total, name=name))
         elif total:
-            self.index_status.setText(tr("Индексация: {total} файлов просмотрено", total=total))
+            self.index_bar.setRange(0, 100)
+            self.index_bar.setValue(100)
+            self.index_counter.setText(tr("{total} из {total}", total=total))
+            self.index_file.setText("")
 
     def _stop_indexing(self) -> None:
         """«Стоп»: the run ends after the current file; what is indexed stays, the next run goes on."""
@@ -3777,6 +3812,8 @@ class FluxionWindow(QMainWindow):
         self.indexing = False
         self.index_button.setEnabled(True)
         self.index_stop_button.setVisible(False)
+        self.index_progress_row.setVisible(False)
+        self.index_bar.setValue(0)
         self.index_worker = None
 
     def _on_index_done(self, count: int) -> None:
@@ -4853,11 +4890,26 @@ class FluxionWindow(QMainWindow):
         if total > 0:
             self.models_progress.setRange(0, total)
             self.models_progress.setValue(done)
-            self.models_status.setText(
-                tr("Скачиваем модель… {value:.1f} / {value2:.1f} ГБ", value=done / 1e9, value2=total / 1e9)
-            )
+            percent = round(done * 100 / total)
+            speed = self._download_speed(done)
+            self.models_status.setText(tr(
+                "Скачиваем модель… {percent} % · {value:.1f} / {value2:.1f} ГБ · {speed}",
+                percent=percent, value=done / 1e9, value2=total / 1e9, speed=speed))
         else:
             self.models_progress.setRange(0, 0)
+            self.models_status.setText(tr(
+                "Скачиваем модель… {value:.0f} МБ · {speed}",
+                value=done / 1e6, speed=self._download_speed(done)))
+
+    def _download_speed(self, done: int) -> str:
+        """МБ/с по приросту байт между событиями прогресса (окно ~4 с)."""
+        now = time.monotonic()
+        last_time, last_done = getattr(self, "_dl_last", (None, None))
+        self._dl_last = (now, done)
+        if last_time is None or now - last_time < 1.0 or done <= last_done:
+            return ""
+        speed_mb = (done - last_done) / 1e6 / (now - last_time)
+        return tr("{speed:.1f} МБ/с", speed=speed_mb)
 
     def _on_model_download_done(self, path: str) -> None:
         from core.backend_factory import _detect_backend_type
@@ -4902,7 +4954,10 @@ class FluxionWindow(QMainWindow):
         if getattr(self, "_model_import_worker", None) is not None:
             return
         self.models_status.setText(tr("Импорт…"))
+        self.models_progress.setVisible(True)
+        self.models_progress.setRange(0, 0)
         self._model_import_worker = ModelImportWorker(source_path)
+        self._model_import_worker.progress.connect(self._on_model_download_progress)
         self._model_import_worker.done.connect(self._on_model_import_done)
         self._model_import_worker.failed.connect(self._on_model_download_failed)
         self._model_import_worker.finished.connect(self._model_import_worker.deleteLater)
@@ -4910,6 +4965,7 @@ class FluxionWindow(QMainWindow):
 
     def _on_model_import_done(self, message: str) -> None:
         self._model_import_worker = None
+        self.models_progress.setVisible(False)
         self.models_status.setText(message)
         self._refresh_models()
         self._load_models()
@@ -8166,6 +8222,8 @@ class FluxionWindow(QMainWindow):
             QToolButton#composerIcon[recording="true"] {{ background: {bg2}; border: 1px solid {err}; }}
             QProgressBar#voiceLevel {{ background: {border}; border: none; border-radius: 3px; }}
             QProgressBar#voiceLevel::chunk {{ background: {accent}; border-radius: 3px; }}
+            QProgressBar#indexBar {{ background: {border}; border: none; border-radius: 5px; min-height: 10px; max-height: 10px; }}
+            QProgressBar#indexBar::chunk {{ background: {accent}; border-radius: 5px; }}
 
             /* Чекбоксы */
             QCheckBox {{ color: {text1}; spacing: 8px; }}

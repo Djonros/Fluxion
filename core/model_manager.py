@@ -599,7 +599,7 @@ class ModelManager:
 
     def import_from_disk(
         self, src: Path | str, task: str = "chat", target_name: str | None = None,
-        source: str = "disk",
+        source: str = "disk", on_progress=None,
     ) -> InstalledModel:
         src = Path(src)
         if not src.is_file() or src.suffix.lower() != ".gguf":
@@ -609,7 +609,22 @@ class ModelManager:
             name += ".gguf"
         target = self.models_dir / name
         if target.resolve() != src.resolve():
-            shutil.copy2(src, target)
+            total = src.stat().st_size
+            chunk = 4 * 1024 * 1024
+            done = 0
+            with open(src, "rb") as src_f, open(target, "wb") as dst_f:
+                while True:
+                    block = src_f.read(chunk)
+                    if not block:
+                        break
+                    dst_f.write(block)
+                    done += len(block)
+                    if on_progress is not None:
+                        on_progress(done, total)
+            if on_progress is not None and total > 0:
+                on_progress(total, total)
+        else:
+            target = src
         self._write_sidecar(target, {"source": source, "task": task})
         return InstalledModel(
             filename=target.name, path=target, size_bytes=target.stat().st_size,

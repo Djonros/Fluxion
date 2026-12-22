@@ -143,48 +143,64 @@ class GuiAgentDialog(QDialog):
         header.addWidget(self.elapsed, 0, Qt.AlignTop)
         root.addLayout(header)
 
-        # задача
+        # задача: многострочный ввод (Enter = запуск, Shift+Enter = новая строка)
         task_row = QHBoxLayout()
-        self.task = QLineEdit()
-        self.task.setPlaceholderText(tr("например: открой Блокнот и набери «протокол совещания»"))
-        self.task.setClearButtonEnabled(True)
-        self.task.returnPressed.connect(self._start)
-        task_row.addWidget(self.task, 1)
-        steps_label = QLabel(tr("Шагов:"))
+        task_column = QVBoxLayout()
+        self.task = QPlainTextEdit()
+        self.task.setObjectName("taskInput")
+        self.task.setPlaceholderText(tr(
+            "Опишите задачу словами. Enter — запустить, Shift+Enter — новая строка.\n"
+            "например: открой Блокнот и набери «протокол совещания»"))
+        self.task.setFixedHeight(64)
+        self.task.installEventFilter(self)
+        task_column.addWidget(self.task)
+        task_options = QHBoxLayout()
+        task_options.setContentsMargins(0, 0, 0, 0)
+        steps_label = QLabel(tr("Максимум шагов:"))
         steps_label.setObjectName("caption")
-        task_row.addWidget(steps_label)
+        task_options.addWidget(steps_label)
         self.steps_spin = QSpinBox()
         self.steps_spin.setRange(5, 50)
         self.steps_spin.setValue(10)
         self.steps_spin.setFixedWidth(76)
-        task_row.addWidget(self.steps_spin)
+        self.steps_spin.setToolTip(tr("Сколько действий агент может сделать; при исчерпании он остановится с итогом."))
+        task_options.addWidget(self.steps_spin)
+        task_options.addSpacing(14)
+        self.auto_approve = QCheckBox(tr("Автоодобрение до конца задачи"))
+        self.auto_approve.setToolTip(tr(
+            "Разрешать действия без вопроса до конца этой задачи. Запреты на удаление, "
+            "форматирование и опасные команды продолжают действовать."))
+        task_options.addWidget(self.auto_approve)
+        task_options.addStretch(1)
         self.run_button = QPushButton(tr("Запустить"))
         self.run_button.setObjectName("sendButton")
         self.run_button.setMinimumWidth(130)
         self.run_button.clicked.connect(self._start)
         self.run_button.setEnabled(self._vision is not None)
-        task_row.addWidget(self.run_button)
+        task_options.addWidget(self.run_button)
+        task_column.addLayout(task_options)
+        task_row.addLayout(task_column, 1)
         root.addLayout(task_row)
 
-        # состояние Ollama/vision-модели: причина видна до запуска
+        root.addStretch(0)
+
+        # состояние модели: компактная строка внизу окна (не мешает работе, видна всегда)
         self.model_card = QFrame()
         self.model_card.setObjectName("modelCard")
         model_row = QHBoxLayout(self.model_card)
-        model_row.setContentsMargins(12, 8, 12, 8)
+        model_row.setContentsMargins(12, 6, 12, 6)
         model_row.setSpacing(8)
         self.model_icon = QLabel("●")
         self.model_icon.setObjectName("modelIcon")
-        model_row.addWidget(self.model_icon, 0, Qt.AlignTop)
+        model_row.addWidget(self.model_icon)
         self.model_text = QLabel(tr("Проверяю локальную модель зрения…"))
         self.model_text.setObjectName("modelText")
-        self.model_text.setWordWrap(True)
         model_row.addWidget(self.model_text, 1)
         self.recheck_button = QPushButton(tr("Проверить снова"))
         self.recheck_button.setObjectName("iconButton")
         self.recheck_button.setVisible(False)
         self.recheck_button.clicked.connect(self._check_model_async)
-        model_row.addWidget(self.recheck_button, 0, Qt.AlignTop)
-        root.addWidget(self.model_card)
+        model_row.addWidget(self.recheck_button)
 
         # экран + план/шаги/журнал
         splitter = QSplitter(Qt.Horizontal)
@@ -291,7 +307,7 @@ class GuiAgentDialog(QDialog):
         splitter.setSizes([620, 400])
         root.addWidget(splitter, 1)
 
-        # нижняя панель
+        # нижняя панель: управление + статус модели внизу окна
         bottom = QHBoxLayout()
         self.pause_button = QPushButton(tr("Пауза"))
         self.pause_button.setEnabled(False)
@@ -313,11 +329,7 @@ class GuiAgentDialog(QDialog):
         self.progress_label.setObjectName("caption")
         bottom.addWidget(self.progress_label)
         bottom.addStretch(1)
-        self.auto_approve = QCheckBox(tr("Автоодобрение до конца задачи"))
-        self.auto_approve.setToolTip(tr(
-            "Разрешать действия без вопроса до конца этой задачи. Запреты на удаление, "
-            "форматирование и опасные команды продолжают действовать."))
-        bottom.addWidget(self.auto_approve)
+        bottom.addWidget(self.model_card)
         root.addLayout(bottom)
 
         self._reset_view()
@@ -433,7 +445,7 @@ class GuiAgentDialog(QDialog):
     # ── запуск и управление ───────────────────────────────────────────
 
     def _start(self) -> None:
-        goal = self.task.text().strip()
+        goal = self.task.toPlainText().strip()
         if not goal or self._running:
             return
         if self._vision is None:
@@ -717,7 +729,7 @@ class GuiAgentDialog(QDialog):
             "available": True,
             "running": bool(self._running),
             "paused": bool(self._control is not None and self._control.paused()),
-            "goal": self.task.text().strip(),
+            "goal": self.task.toPlainText().strip(),
             "step": steps,
             "steps_total": len(plan) or None,
             "pending_approval": None if pending is None else {
@@ -899,6 +911,16 @@ class GuiAgentDialog(QDialog):
         self.progress.setValue(0)
         self.progress_label.setText(tr("0 / {max}", max=self.steps_spin.value()))
         self._hide_approval()
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 (Qt naming)
+        """Поле задачи: Enter запускает агента, Shift+Enter — новая строка."""
+        from PySide6.QtCore import QEvent
+
+        if obj is self.task and event.type() == QEvent.KeyPress:
+            if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers() & Qt.ShiftModifier:
+                self._start()
+                return True
+        return super().eventFilter(obj, event)
 
     def _tick(self) -> None:
         if not self._running:

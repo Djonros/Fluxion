@@ -1434,5 +1434,15 @@
  "Лицензия: МАКСИ": "Licence : MAXI",
  "Вниз к последнему сообщению": "Vers le bas, au dernier message",
  "Действие одобрено с телефона.": "L'action a été approuvée depuis le téléphone.",
- "Действие отклонено с телефона: {reason}": "L'action a été rejetée depuis le téléphone : {reason}"
+ "Действие отклонено с телефона: {reason}": "L'action a été rejetée depuis le téléphone : {reason}",
+ "подготовка…": "préparation…",
+ "— из —": "— sur —",
+ "{done} из {total}": "{done} sur {total}",
+ "{total} из {total}": "{total} sur {total}",
+ "Максимум шагов:": "Étapes max :",
+ "Сколько действий агент может сделать; при исчерпании он остановится с итогом.": "Combien d'actions l'agent peut faire ; une fois épuisées, il s'arrêtera avec un résumé.",
+ "Опишите задачу словами. Enter — запустить, Shift+Enter — новая строка.\nнапример: открой Блокнот и набери «протокол совещания»": "Décrivez la tâche en mots. Entrée — lancer, Maj+Entrée — nouvelle ligne.\np. ex. : ouvrez le Bloc-notes et tapez « compte rendu de réunion »",
+ "{speed:.1f} МБ/с": "{speed:.1f} Mo/s",
+ "Скачиваем модель… {percent} % · {value:.1f} / {value2:.1f} ГБ · {speed}": "Téléchargement du modèle… {percent} % · {value:.1f} / {value2:.1f} Go · {speed}",
+ "Скачиваем модель… {value:.0f} МБ · {speed}": "Téléchargement du modèle… {value:.0f} Mo · {speed}"
 }

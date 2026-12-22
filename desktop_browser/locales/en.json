@@ -1434,5 +1434,15 @@
  "Лицензия: МАКСИ": "License: MAXI",
  "Вниз к последнему сообщению": "Down to the last message",
  "Действие одобрено с телефона.": "The action was approved from the phone.",
- "Действие отклонено с телефона: {reason}": "The action was rejected from the phone: {reason}"
+ "Действие отклонено с телефона: {reason}": "The action was rejected from the phone: {reason}",
+ "подготовка…": "preparing…",
+ "— из —": "— of —",
+ "{done} из {total}": "{done} of {total}",
+ "{total} из {total}": "{total} of {total}",
+ "Максимум шагов:": "Max steps:",
+ "Сколько действий агент может сделать; при исчерпании он остановится с итогом.": "How many actions the agent may take; when out of them it stops with a summary.",
+ "Опишите задачу словами. Enter — запустить, Shift+Enter — новая строка.\nнапример: открой Блокнот и набери «протокол совещания»": "Describe the task in plain words. Enter — run, Shift+Enter — a new line.\ne.g.: open Notepad and type «meeting minutes»",
+ "{speed:.1f} МБ/с": "{speed:.1f} MB/s",
+ "Скачиваем модель… {percent} % · {value:.1f} / {value2:.1f} ГБ · {speed}": "Downloading the model… {percent} % · {value:.1f} / {value2:.1f} GB · {speed}",
+ "Скачиваем модель… {value:.0f} МБ · {speed}": "Downloading the model… {value:.0f} MB · {speed}"
 }
