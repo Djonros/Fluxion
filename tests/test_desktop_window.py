@@ -1518,8 +1518,9 @@ def test_window_license_badge_free(qapp, tmp_path, monkeypatch):
     assert window.license_button.property("plan") == "free"
 
 
-def test_window_license_click_without_license_opens_payment(qapp, tmp_path, monkeypatch):
-    """No license: the FREE badge click goes straight to the payment page."""
+def test_window_license_click_without_license_opens_dialog(qapp, tmp_path, monkeypatch):
+    """Без лицензии клик открывает диалог: вставить ключ можно и без файла
+    (из письма/буфера). Оплата — кнопкой «Купить Pro…» внутри диалога."""
     import desktop_browser.app as app_module
     import desktop_browser.license_dialog as ld
 
@@ -1527,12 +1528,14 @@ def test_window_license_click_without_license_opens_payment(qapp, tmp_path, monk
     monkeypatch.setattr(app_module, "find_key_files", lambda *a, **k: [])
     opened = []
     monkeypatch.setattr(app_module.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    dialog = ld.LicenseDialog()
     dialogs = []
-    monkeypatch.setattr(ld, "LicenseDialog", lambda *a, **k: dialogs.append(a) or (_ for _ in ()).throw(AssertionError("диалог не должен открываться")))
+    monkeypatch.setattr(ld, "LicenseDialog", lambda parent=None, **k: dialogs.append(parent) or dialog)
+    dialog.exec = lambda: None
     window = _window(qapp, tmp_path)
     window.license_button.click()
-    assert opened == [ld.PRO_BUY_URL]
-    assert not dialogs
+    assert dialogs == [window]      # диалог открылся всегда
+    assert not opened               # редиректа на оплату нет
 
 
 def test_window_license_click_with_downloaded_key_opens_dialog(qapp, tmp_path, monkeypatch):
