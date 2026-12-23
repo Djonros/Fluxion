@@ -74,6 +74,30 @@ class GuiTaskResult:
         return len(self.steps)
 
 
+def _collect_elements_and_plan(vision, data_url: str, goal: str) -> list[str]:
+    """План + граундинг: элементы активного окна; без uiautomation — только кадр."""
+    from fluxion.gui_agent.ui_tree import element_lines, foreground_elements
+
+    try:
+        elements = element_lines(foreground_elements())
+    except Exception:
+        elements = []
+    return vision.plan(data_url, goal, elements)
+
+
+def _collect_elements_and_decide(vision, data_url: str, goal: str, history: list[str],
+                                 plan: list[str] | None) -> "GuiAction":
+    """Действие + граундинг: элементы активного окна в промпт решения."""
+    from fluxion.gui_agent.ui_tree import element_lines, foreground_elements
+
+    try:
+        elements = element_lines(foreground_elements())
+    except Exception:
+        elements = []
+    return vision.decide(data_url, goal, history, plan, elements)
+
+
+
 async def run_gui_task(goal: str,
                        vision: VisionBackend,
                        safety: SafetyManager,
@@ -181,7 +205,7 @@ async def run_gui_task(goal: str,
             try:
                 first_shot: Screenshot = await asyncio.to_thread(capture_frame)
                 plan_texts = await asyncio.to_thread(
-                    vision.plan, first_shot.data_url, goal)
+                    _collect_elements_and_plan, vision, first_shot.data_url, goal)
             except Exception as exc:
                 plan_texts = []
                 await emit(f"План не составлен: {exc}", kind="status", step=0)
@@ -246,8 +270,8 @@ async def run_gui_task(goal: str,
             started = time.perf_counter()
             try:
                 action: GuiAction = await asyncio.to_thread(
-                    vision.decide, shot.data_url, goal, history,
-                    plan.texts() if plan else None)
+                    _collect_elements_and_decide, vision, shot.data_url, goal,
+                    history, plan.texts() if plan else None)
             except VisionError as exc:
                 result.answer = f"Модель зрения недоступна: {exc}"
                 await emit(result.answer, kind="error", step=step_no)

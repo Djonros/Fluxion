@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from core.inference import ModelBackend
 from core.config import GenerationSettings, Settings
+from .conversation_memory import ConversationMemory
 from .prompt_builder import PromptBuilder, PromptContext, SYSTEM_BASE
 from .router import Router
 from .strategy import QuerySignals, Strategy
@@ -24,6 +26,10 @@ ARCHIVE_HITS = 3  # pieces of the design archive next to those of the project
 # a question about the design documentation: the archive is searched whatever the router chose
 ARCHIVE_HINT_RE = re.compile(r"\d{6}\.\d{7}|\bчерт[её]ж|спецификац|сборочн\w*\s+черт|\bкд\b|архив|"
                              r"извещени|обозначени", re.IGNORECASE)
+
+# memory=NO_MEMORY выключает память совсем (многопользовательский сервер:
+# ходы и фасадная история одного пользователя не должны попадать к другому)
+NO_MEMORY = object()
 
 
 @dataclass
@@ -51,6 +57,7 @@ class Assistant:
         rag_service: "RAGService | None" = None,
         web_search: "WebSearch | None" = None,
         prompt_builder: PromptBuilder | None = None,
+        memory: ConversationMemory | None = None,
     ):
         self.backend = backend
         self.settings = settings
@@ -62,6 +69,17 @@ class Assistant:
         )
         self.router = Router()
         self.history: list[dict[str, str]] = []
+        # Долговременная память диалога: карточка фактов + резюме + выборка ходов.
+        # NO_MEMORY — выключить совсем (multi-user server); иначе по умолчанию
+        # создаётся с llm-колбэком (_mem_llm) и файлом data/dialog_memory.jsonl.
+        if memory is NO_MEMORY:
+            self.memory = ConversationMemory()
+            self._memory_off = True
+        else:
+            self._memory_off = False
+            self.memory = memory if memory is not None else ConversationMemory(
+                llm=self._mem_llm,
+            )
         # False after «Забыть проект»: answers do not look into the project index
         self.use_project = True
         # the design archive (rag/archive.ArchiveIndex) searched together with the project; None — off
@@ -102,11 +120,15 @@ class Assistant:
         if source is not None:
             result = AskResult(strategy=Strategy.RAG, signals=self.router.classify(query))
             self._do_rag(query, result, source)
-            result.messages = self._build_messages(query, result, history, style)
-            return result, self.backend.stream(result.messages, gen=gen)
+            result.messages = self._build_messages(
+                query, result, history, style,
+                memory_snippets=self.memory.retrieve_turns(query, k=3))
+            return result, self._record_stream(query, self.backend.stream(result.messages, gen=gen))
         result = self._prepare(query, force_strategy)
-        result.messages = self._build_messages(query, result, history, style)
-        return result, self.backend.stream(result.messages, gen=gen)
+        result.messages = self._build_messages(
+            query, result, history, style,
+            memory_snippets=self.memory.retrieve_turns(query, k=3))
+        return result, self._record_stream(query, self.backend.stream(result.messages, gen=gen))
 
     def classify(self, query: str) -> QuerySignals:
         """Return routing signals without making a backend call."""
@@ -114,6 +136,34 @@ class Assistant:
 
     def reset(self) -> None:
         self.history.clear()
+
+    # ── memory plumbing ───────────────────────────────────────────────────
+
+    def _mem_llm(self, system: str, user: str) -> str:
+        """Не-стримящий вызов бэкенда для нужд памяти (резюме, факты)."""
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        return "".join(self.backend.stream(msgs))
+
+    def _record_stream(self, query: str, stream):
+        """Обёртка потока: чинит баг пустого self.history и пишет ход в память."""
+        buf: list[str] = []
+
+        def gen():
+            for chunk in stream:
+                buf.append(chunk)
+                yield chunk
+            reply = "".join(buf)
+            if self._memory_off:
+                return  # NO_MEMORY: фасад не пишет историю, память выключена
+            # история живёт и в фасаде, для вызовов без history
+            self.history.append({"role": "user", "content": query})
+            self.history.append({"role": "assistant", "content": reply})
+            del self.history[:-200]
+            threading.Thread(target=self.memory.after_turn,
+                             args=(query, reply), daemon=True,
+                             name="fluxion-memory").start()
+
+        return gen()
 
     # ── internals ─────────────────────────────────────────────────────────
 
@@ -221,6 +271,7 @@ class Assistant:
         result: AskResult,
         history: list[dict[str, str]] | None,
         style: str = "",
+        memory_snippets: list[str] | None = None,
     ) -> list[dict[str, str]]:
         rag_snippets: list[tuple[str, str]] = []
         web_snippets: list[tuple[str, str]] = []
@@ -229,7 +280,11 @@ class Assistant:
             from rag.service import RAGService
             ctx_text = RAGService.build_context(self._last_rag_results, max_chunks=max(5, len(self._last_rag_results)))
             rag_snippets = [("rag", ctx_text)]
+
         note = self.archive_note()
+        mem_note = self.memory.note()
+        if mem_note:
+            note = f"{note}\n\n{mem_note}" if note else mem_note
         if note:
             style = f"{style}\n\n{note}" if style else note
 
@@ -238,9 +293,14 @@ class Assistant:
             ctx_text = WS.build_context(self._last_web_contexts)
             web_snippets = [("web", ctx_text)]
 
+        snippets: list[tuple[str, str]] = []
+        if memory_snippets:
+            snippets.append(("память", "\n\n".join(memory_snippets)))
+        snippets += rag_snippets + web_snippets
+
         return self.prompt_builder.build(
             PromptContext(
-                rag_snippets=rag_snippets,
+                rag_snippets=snippets,
                 web_snippets=web_snippets,
                 history=history or self.history,
                 query=query,

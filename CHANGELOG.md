@@ -5,6 +5,12 @@ All notable changes to Fluxion will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.7] — 2026-12-23
+
+### Added
+- Долговременная память диалога: Fluxion запоминает факты (стек, пути, решения, предпочтения), сводит старые ходы в резюме и подмешивает прошлые обмены, релевантные текущему вопросу. Ответы не переспрашивают известное и учитывают контекст прошлых сессий; память хранится локально (data/dialog_memory.jsonl) и переживает перезапуск.
+- GUI-агент: планирование и оценка шагов по графундингу элементов активного окна (decide/plan получают «ЭЛЕМЕНТЫ АКТИВНОГО ОКНА»), сбор кадра и элементов одним хелпером цикла.
+
 ## [0.34.6] — 2026-12-23
 
 ### Fixed

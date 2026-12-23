@@ -5,6 +5,7 @@ import sys
 
 from core.config import Settings
 from orchestrator import Assistant
+from orchestrator.conversation_memory import ConversationMemory
 
 
 def _absolutize_data_paths(settings: Settings) -> None:
@@ -107,10 +108,29 @@ def build_engine(settings: Settings | None = None):
     except Exception:
         web_search = None
 
+    # Долговременная память диалога: файл — в папке данных приложения
+    # (%LOCALAPPDATA%\Fluxion\data в установленной сборке), ходы переживают
+    # перезапуск. Без файла память живёт в ОЗУ текущей сессии.
+    try:
+        from core.app_paths import data_dir as _app_data_dir
+
+        memory_path = _app_data_dir() / "dialog_memory.jsonl"
+    except Exception:
+        memory_path = None
+
     assistant = Assistant(
         backend,
         settings,
         rag_service=rag_service,
         web_search=web_search,
+        memory=ConversationMemory(
+            llm=lambda system, user: "".join(
+                backend.stream([
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ])
+            ),
+            path=memory_path,
+        ),
     )
     return assistant, backend, settings, rag_service, web_search

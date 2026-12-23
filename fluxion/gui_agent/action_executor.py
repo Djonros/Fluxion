@@ -46,23 +46,28 @@ class ActionExecutor:
                       clicks: int = 1) -> ExecutionResult:
         """Клик по элементу с видимым именем *element_name*.
 
-        Сначала uiautomation (точный путь, работает и со скрытыми координатами);
-        если не нашли — клик по координатам VLM (*x*, *y* в пикселях присланного
-        кадра, пересчитываются масштабом). Ни того, ни другого — честный отказ.
+        Граундинг по UI-дереву: точное имя → нечёткое совпадение (difflib).
+        Если не нашли — клик по координатам VLM (*x*, *y* в пикселях
+        присланного кадра, пересчитываются масштабом). Ни того, ни другого —
+        честный отказ с ближайшими именами (модель перепланирует).
         """
         if not element_name and (x is None or y is None):
             return ExecutionResult(False, "skipped", "нет ни имени элемента, ни координат")
+        candidates: list[str] = []
+        matched = None
         try:  # uiautomation: только Windows с доступом к UI Tree
             import uiautomation as uia
 
-            control = self._find_control(uia, element_name)
+            control, matched, candidates = self._find_control(uia, element_name)
             if control is not None:
                 try:
                     rect = control.BoundingRectangle
                     cx, cy = (rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2
                     clicked, why = self._mouse_click(cx, cy, clicks)
                     if clicked:
-                        return ExecutionResult(True, "uiautomation", f"«{element_name}» нажата ({cx},{cy})")
+                        note = "" if matched == element_name else f" (нечёткое совпадение: «{matched}»)"
+                        return ExecutionResult(True, "uiautomation",
+                                               f"«{element_name}» нажата ({cx},{cy}){note}")
                     self._last_failure = f"клик не удался: {why}"
                 except Exception as exc:  # control без прямоугольника — уйдём в координаты
                     self._last_failure = f"у элемента «{element_name}» нет координат: {exc}"
@@ -73,8 +78,10 @@ class ActionExecutor:
 
         if shot is not None and x is not None and y is not None:
             return self.click_at(shot, int(x), int(y), clicks=clicks)
+        hint = (f" Ближайшие похожие элементы: {', '.join(candidates)}." if candidates
+                else " Возможно, сначала нужно открыть нужный диалог/меню отдельным шагом.")
         return ExecutionResult(False, "skipped",
-                               f"«{element_name}» не найдена. {self._last_failure}".strip())
+                               f"«{element_name}» не найдена.{hint} {self._last_failure}".strip())
 
     def click_at(self, shot: Screenshot, x: int, y: int, clicks: int = 1) -> ExecutionResult:
         """Fallback-клик по координатам VLM: они в пикселях присланной картинки."""
@@ -127,45 +134,21 @@ class ActionExecutor:
     # ── внутреннее ────────────────────────────────────────────────────
 
     def _find_control(self, uia, element_name: str):
-        """Поиск контролa по имени внутри окна *window_title* (или рабочего стола).
+        """Граундинг по дереву доступности: точное имя → нечёткое (difflib).
 
-        Возвращаем первый подходящий видимый/включённый контрол; бюджет узлов
-        ограничивает время поиска на больших деревьях.
+        Возвращает ``(control, matched_name, candidates)``; кандидаты —
+        ближайшие имена для подсказки модели в отказе.
         """
-        container = None
+        from fluxion.gui_agent.ui_tree import find_control, foreground_window
+
         if self.window_title:
             try:
                 container = uia.WindowControl(searchDepth=1, Name=self.window_title)
+                if container.Exists(maxSearchSeconds=1):
+                    return find_control(container, element_name)
             except Exception:
-                container = None
-        if container is None:
-            container = uia.GetRootControl()
-
-        found: list = []
-        visited = 0
-
-        def walker(control, _depth) -> bool:
-            """True → продолжить спуск. Собираем первое совпадение и стопорим бюджетом."""
-            nonlocal visited
-            visited += 1
-            if visited > self.WALK_NODES_BUDGET:
-                return False
-            if control and control.Name and element_name.lower() in str(control.Name).lower():
-                try:
-                    if control.IsOffscreen:
-                        return False
-                except Exception:
-                    pass
-                found.append(control)
-                return False
-            return True
-
-        try:
-            container.WalkTree(walker, timeout=self.SEARCH_TIMEOUT_S)
-        except Exception:
-            pass
-        time.sleep(0)  # место для будущих ретраев; поиск синхронный
-        return found[0] if found else None
+                pass
+        return find_control(foreground_window(), element_name)
 
     @staticmethod
     def _mouse_click(x: int, y: int, clicks: int) -> tuple[bool, str]:

@@ -120,7 +120,8 @@ class VisionBackend(abc.ABC):
 
     @abc.abstractmethod
     def decide(self, data_url: str, goal: str, history: list[str],
-               plan: list[str] | None = None) -> GuiAction:
+               plan: list[str] | None = None,
+               elements: list[str] | None = None) -> GuiAction:
         """Решить следующее действие.
 
         ``data_url`` — data:URL JPEG-кадра (screen_capture.Screenshot),
@@ -129,7 +130,7 @@ class VisionBackend(abc.ABC):
         Бросает ``VisionError``, когда модель недоступна или вернула мусор.
         """
 
-    def plan(self, data_url: str, goal: str) -> list[str]:
+    def plan(self, data_url: str, goal: str, elements: list[str] | None = None) -> list[str]:
         """Предложить 3–7 шагов плана; [] — планировщик недоступен."""
         return []
 
@@ -141,6 +142,16 @@ class VisionBackend(abc.ABC):
     def check(self) -> ModelStatus:
         """Preflight модели; по умолчанию проверка не требуется."""
         return ModelStatus(ok=True, host="", model="", detail="Проверка не требуется")
+
+
+def _planner_text(goal: str, elements: list[str] | None) -> str:
+    """Задача + элементы активного окна (граундинг): модель выбирает точные имена."""
+    text = f"Задача: {goal}\n\nСоставь план по этому экрану."
+    if elements:
+        listed = "\n".join(f"- {e}" for e in elements[:80])
+        text += (f"\n\nЭЛЕМЕНТЫ АКТИВНОГО ОКНА (используй точные имена из списка, "
+                 f"не выдумывай):\n{listed}")
+    return text
 
 
 class VisionError(RuntimeError):
@@ -190,9 +201,14 @@ class OllamaVisionBackend(VisionBackend):
 
     # ── роли ──────────────────────────────────────────────────────────
     def decide(self, data_url: str, goal: str, history: list[str],
-               plan: list[str] | None = None) -> GuiAction:
+               plan: list[str] | None = None,
+               elements: list[str] | None = None) -> GuiAction:
         content: list[dict] = [{"type": "image_url", "image_url": {"url": data_url}}]
         prompt = goal
+        if elements:
+            listed = "\n".join(f"- {e}" for e in elements[:80])
+            prompt += (f"\n\nЭЛЕМЕНТЫ АКТИВНОГО ОКНА (target_element — точное имя "
+                       f"из списка; если нужного нет — сначала открой его шагом):\n{listed}")
         if plan:
             steps = "\n".join(f"{index}. {step}" for index, step in enumerate(plan, start=1))
             prompt += (f"\n\nПлан (укажи plan_step — номер шага, к которому относится "
@@ -204,10 +220,10 @@ class OllamaVisionBackend(VisionBackend):
         return self._ask(SYSTEM_PROMPT, content, parse_action,
                          f"локальная модель ({self.model}) не ответила действием")
 
-    def plan(self, data_url: str, goal: str) -> list[str]:
+    def plan(self, data_url: str, goal: str, elements: list[str] | None = None) -> list[str]:
         content = [
             {"type": "image_url", "image_url": {"url": data_url}},
-            {"type": "text", "text": f"Задача: {goal}\n\nСоставь план по этому экрану."},
+            {"type": "text", "text": _planner_text(goal, elements)},
         ]
         try:
             return self._ask(SYSTEM_PLANNER, content, parse_plan,
@@ -254,12 +270,13 @@ class ScriptedVisionBackend(VisionBackend):
         ]
 
     def decide(self, data_url: str, goal: str, history: list[str],
-               plan: list[str] | None = None) -> GuiAction:
+               plan: list[str] | None = None,
+               elements: list[str] | None = None) -> GuiAction:
         if not self._queue:
             raise VisionError("сценарий кончился")
         return self._queue.pop(0)
 
-    def plan(self, data_url: str, goal: str) -> list[str]:
+    def plan(self, data_url: str, goal: str, elements: list[str] | None = None) -> list[str]:
         return list(self._plan)
 
     def assess(self, data_url: str, goal: str, plan: list[str] | None,
@@ -321,9 +338,14 @@ class EmbeddedVisionBackend(VisionBackend):
 
     # ── роли ──────────────────────────────────────────────────────────
     def decide(self, data_url: str, goal: str, history: list[str],
-               plan: list[str] | None = None) -> GuiAction:
+               plan: list[str] | None = None,
+               elements: list[str] | None = None) -> GuiAction:
         content: list[dict] = [{"type": "image_url", "image_url": {"url": data_url}}]
         prompt = goal
+        if elements:
+            listed = "\n".join(f"- {e}" for e in elements[:80])
+            prompt += (f"\n\nЭЛЕМЕНТЫ АКТИВНОГО ОКНА (target_element — точное имя "
+                       f"из списка; если нужного нет — сначала открой его шагом):\n{listed}")
         if plan:
             steps = "\n".join(f"{index}. {step}" for index, step in enumerate(plan, start=1))
             prompt += (f"\n\nПлан (укажи plan_step — номер шага, к которому относится "
@@ -335,10 +357,10 @@ class EmbeddedVisionBackend(VisionBackend):
         return self._ask(SYSTEM_PROMPT, content, parse_action,
                          "встроенная модель зрения не ответила действием")
 
-    def plan(self, data_url: str, goal: str) -> list[str]:
+    def plan(self, data_url: str, goal: str, elements: list[str] | None = None) -> list[str]:
         content = [
             {"type": "image_url", "image_url": {"url": data_url}},
-            {"type": "text", "text": f"Задача: {goal}\n\nСоставь план по этому экрану."},
+            {"type": "text", "text": _planner_text(goal, elements)},
         ]
         try:
             return self._ask(SYSTEM_PLANNER, content, parse_plan,

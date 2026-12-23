@@ -37,7 +37,7 @@ from pydantic import BaseModel
 
 from core.config import Settings
 from core.inference import OllamaBackend
-from orchestrator import Assistant, CodingAgent
+from orchestrator import Assistant, CodingAgent, NO_MEMORY
 from rag.service import RAGConfig, RAGService
 from web.pipeline import WebSearch
 
@@ -130,7 +130,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     backend = OllamaBackend(settings)
     rag_service = RAGService(RAGConfig.from_settings(settings.rag))
     web_search = WebSearch.from_settings(settings.web)
-    assistant = Assistant(backend, settings, rag_service=rag_service, web_search=web_search)
+    # Multi-user: общая память диалога и фасадная история утекали бы контекст
+    # между пользователями — память здесь выключена.
+    assistant = Assistant(backend, settings, rag_service=rag_service,
+                          web_search=web_search, memory=NO_MEMORY)
 
     app.state.backend = backend
     app.state.settings = settings

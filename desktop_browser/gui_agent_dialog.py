@@ -496,6 +496,15 @@ class GuiAgentDialog(QDialog):
 
         def worker() -> None:
             try:
+                # захват без «зеркала»: окно агента скрывается на время скриншота
+                from fluxion.gui_agent.screen_mirror import grab_without_self
+                from fluxion.gui_agent.screen_capture import capture as capture_screen
+
+                hwnd = int(self.winId()) if hasattr(self, "winId") else None
+
+                def capture_no_mirror() -> object:
+                    return grab_without_self(hwnd, capture_screen)
+
                 result = asyncio.run(run_gui_task(
                     goal, vision, safety, executor,
                     max_steps=max_steps,
@@ -503,6 +512,7 @@ class GuiAgentDialog(QDialog):
                     control=control,
                     on_approval=self.approval_needed.emit,
                     on_screenshot=self.screenshot_taken.emit,
+                    capture_fn=capture_no_mirror,
                 ))
             except Exception as exc:  # фон не должен молчать
                 self.event_received.emit(

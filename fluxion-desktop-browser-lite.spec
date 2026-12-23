@@ -106,6 +106,7 @@ a = Analysis(
         "web.search_backend",
         "orchestrator",
         "orchestrator.assistant",
+        "orchestrator.conversation_memory",
         "orchestrator.agent",
         "orchestrator.router",
         "orchestrator.strategy",
