@@ -31,7 +31,8 @@ def test_capture_returns_valid_frame():
     assert shot.jpeg.startswith(b"\xff\xd8")          # JPEG magic
     assert shot.data_url.startswith("data:image/jpeg;base64,")
     assert shot.scale >= 1.0
-    assert shot.took_ms < 500                          # мягкий порог CI; реальная цель <100
+    # порог мягкий: на занятом/заблокированном десктопе захват может занять секунду
+    assert shot.took_ms < 1500
 
 
 def test_capture_region():

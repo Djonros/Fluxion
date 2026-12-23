@@ -247,6 +247,7 @@ def seller_values(seller: dict, pricing: dict, site_url: str) -> dict[str, str]:
         "OFFER_DATE": OFFER_DATE.strftime("%d.%m.%Y"),
         "PRO_PRICE": html.escape(format_price(int(pricing["pro_price"]))),
         "LAUNCH_PRICE": html.escape(format_price(int(pricing.get("launch_price") or pricing["pro_price"]))),
+        "MAXI_PRICE": html.escape(format_price(int(pricing.get("maxi_price") or 0))),
         "RENEWAL_PRICE": html.escape(format_price(int(pricing["renewal_price"]))),
     }
 
@@ -279,6 +280,7 @@ PAY_PRODUCTS = {
         "button": "Получить ключ",
         "price_key": "pro_price",
         "lead": "Лицензия Pro на одного человека: все версии программы в течение года после покупки, ключ работает на вашем компьютере без интернета.",
+        "beta_note": "",
     },
     "maxi": {
         "title": "Оплата лицензии Fluxion Макси",
@@ -286,6 +288,7 @@ PAY_PRODUCTS = {
         "button": "Получить ключ",
         "price_key": "maxi_price",
         "lead": "Лицензия Макси на одного человека: всё из Pro плюс GUI-агент — агент видит экран и работает в программах за вас. Все версии программы в течение года после покупки, ключ работает на вашем компьютере без интернета.",
+        "beta_note": "Макси проходит бета-тестирование: программа активно дорабатывается, отдельные функции могут меняться. Оплата принимается под ответственность плательщика — спасибо, что поддерживаете развитие.",
     },
     "launch": {
         "title": "Fluxion Pro — стартовая цена",
@@ -293,6 +296,7 @@ PAY_PRODUCTS = {
         "button": "Получить ключ",
         "price_key": "launch_price",
         "lead": "Стартовая цена для первых 30 покупателей в обмен на честный отзыв. Дальше — обычная лицензия Pro: год обновлений и помощь по почте.",
+        "beta_note": "",
     },
     "renewal": {
         "title": "Продление Fluxion Pro",
@@ -300,13 +304,19 @@ PAY_PRODUCTS = {
         "button": "Продлить ключ",
         "price_key": "renewal_price",
         "lead": "Ещё год обновлений для действующей лицензии Pro: оплатите продление — новый срок ключа придёт письмом.",
+        "beta_note": "",
     },
 }
 
 
 def payment_form_html(pricing: dict, product: dict) -> str:
     """The embedded YooKassa form from the payment-forms constructor; the
-    sum comes from site.json, so it always matches the price on the page."""
+    sum comes from site.json, so it always matches the price on the page.
+
+    Код устройства — обязательное поле формы: он уходит в платёжные данные
+    (ЮKassa показывает его рядом с назначением платежа), поэтому ключ
+    выпускается сразу на правильный компьютер.
+    """
     amount = int(pricing[product["price_key"]])
     success = html.escape(str(pricing.get("payment_success_url") or "").strip(), quote=True)
     subject = html.escape(product["subject"])
@@ -319,6 +329,7 @@ def payment_form_html(pricing: dict, product: dict) -> str:
         '    <div class="ym-block-title">О покупателе</div>',
         '    <input name="cps_email" class="ym-input" placeholder="Email" type="text" value="">',
         '    <input name="custName" class="ym-input" placeholder="ФИО" type="text" value="">',
+        '    <input name="cps_device_code" class="ym-input" placeholder="Код устройства (обязательно)" type="text" value="" required>',
         '  </div>',
         '  <div class="ym-hidden-inputs">',
         f'    <input name="shopSuccessURL" type="hidden" value="{success}">',
@@ -332,7 +343,7 @@ def payment_form_html(pricing: dict, product: dict) -> str:
         f'<span class="ym-text-crop">{button}</span> <span class="ym-price-output"> {format_price(amount)}</span></button>',
         f'    <img src="{YOOKASSA_FORM_LOGO}" class="ym-logo" width="114" height="27" alt="ЮKassa">',
         '  </div>',
-        f'  <input name="shopId" type="hidden" value="{shop_id}">',
+        f'    <input name="shopId" type="hidden" value="{shop_id}">',
         '</form>',
         f'<script src="{YOOKASSA_FORM_JS}"></script>',
     ])
@@ -350,6 +361,10 @@ def build_pay(out: Path, values: dict[str, str], pricing: dict) -> None:
             "PAY_TITLE": html.escape(product["title"]),
             "PAY_LEAD": html.escape(product["lead"]),
             "PAY_FORM": payment_form_html(pricing, product),
+            "PAY_BETA": (
+                f'<p class="pay-beta"><strong>Бета.</strong> {html.escape(product["beta_note"])}</p>'
+                if product.get("beta_note") else ""
+            ),
         })
         target = out / "pay" / pid
         target.mkdir(parents=True, exist_ok=True)

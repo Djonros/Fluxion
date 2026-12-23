@@ -233,6 +233,17 @@ th.num, td.num { text-align: right; white-space: nowrap; }
   font-weight: 600;
   vertical-align: 0.1em;
 }
+.beta {
+  display: inline-block;
+  margin-left: 0.4em;
+  padding: 0.05em 0.45em;
+  border: 1px solid #F1C40F;
+  border-radius: 4px;
+  color: #F1C40F;
+  font-size: 0.8em;
+  font-weight: 600;
+  vertical-align: 0.1em;
+}
 .via-app { color: var(--muted); }
 td:last-child { white-space: nowrap; }
 
