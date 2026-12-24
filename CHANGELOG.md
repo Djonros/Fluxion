@@ -5,6 +5,11 @@ All notable changes to Fluxion will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.9] — 2026-12-24
+
+### Added
+- Новогоднее украшение (1 декабря — 14 января): на сайте шапка Деда Мороза на логотипе-лемнискате и падающий снег; в программе — шапка на кнопке «Чат», снег в баннере логотипа, снежинка у «О Fluxion».
+
 ## [0.34.8] — 2026-12-24
 
 ### Added
