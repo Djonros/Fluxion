@@ -86,6 +86,9 @@ def test_flux_canvas_on_the_page(site):
     script = (site / "site.js").read_text(encoding="utf-8")
     assert 'id="flux-canvas"' in page
     assert "flux-canvas" in script and "lemniscate" in script.lower()
+    # новогоднее: снег и шапка Деда Мороза на логотипе
+    assert (site / "santa-hat.png").is_file()
+    assert "santa-hat.png" in script and "snowflakes" in script
 
 
 def test_page_text_escaped(site, monkeypatch):

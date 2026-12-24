@@ -384,6 +384,7 @@ def build(out: Path) -> Path:
         shutil.copy2(WEBSITE / name, out / name)
     shutil.copy2(ROOT / "assets" / "icon-256.png", out / "favicon.png")
     shutil.copy2(ROOT / "assets" / "banner.png", out / "og-image.png")
+    shutil.copy2(WEBSITE / "santa-hat.png", out / "santa-hat.png")  # новогоднее
     for preset in presets:
         (out / "presets" / f"{preset.id}.json").write_text(
             json.dumps(preset.to_dict(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

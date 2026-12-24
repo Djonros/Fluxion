@@ -13,6 +13,23 @@
   const RIBBON_W = 34;                 // ribbon half-width, px
   const FILAMENTS = 64;               // glowing curves inside the ribbon
   const STARS = 1500;                  // drifting particles
+  const rand = (min, max) => min + Math.random() * (max - min);
+
+  // ── новогоднее: шапка Деда Мороза на правой петле и снег ──
+  const HAT_W = 190;
+  const hatImg = new Image();
+  hatImg.src = "santa-hat.png";
+  let hatReady = false;
+  hatImg.onload = () => { hatReady = true; };
+  const snowflakes = Array.from({ length: 90 }, () => ({
+    x: rand(0, W),
+    y: rand(0, H),
+    r: rand(0.8, 2.6),
+    speed: rand(12, 42),          // px per second
+    drift: rand(-14, 14),
+    phase: rand(0, Math.PI * 2),
+    alpha: rand(0.35, 0.95),
+  }));
 
   const at = (t, off = 0) => {
     const d = 1 + Math.sin(t) ** 2;
@@ -27,7 +44,6 @@
     [255, 196, 96],   // warm gold
     [255, 110, 199],  // pink
   ];
-  const rand = (min, max) => min + Math.random() * (max - min);
   const filaments = Array.from({ length: FILAMENTS }, (_, i) => ({
     off: (i / (FILAMENTS - 1) - 0.5) * 2 * RIBBON_W,
     hue: PALETTE[i % PALETTE.length],
@@ -111,7 +127,7 @@
       g.fillRect(x - 90, y - 90, 180, 180);
     }
 
-    // ── twinkle: sparks orbiting the ribbon core, denser near the crossings ──
+    // ── twinkle: sparks orbiting the ribbon core ──
     const SPARKS = 90;
     for (let i = 0; i < SPARKS; i++) {
       const seed = i * 2.399963;  // golden angle: even distribution
@@ -130,6 +146,28 @@
       flash.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
       g.fillStyle = flash;
       g.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+    }
+
+    // ── новогоднее: снег и шапка Деда Мороза на правой петле ──
+    const dt = Math.min(0.05, 1 / 60);
+    for (const f of snowflakes) {
+      f.y += f.speed * dt;
+      f.x += f.drift * dt + Math.sin(time * 1.4 + f.phase) * 8 * dt;
+      if (f.y > H + 4) { f.y = -4; f.x = rand(0, W); }
+      if (f.x < -4) f.x = W + 4; else if (f.x > W + 4) f.x = -4;
+      g.fillStyle = `rgba(255,255,255,${f.alpha * 0.8})`;
+      g.beginPath();
+      g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (hatReady) {
+      const hatW = 150;
+      const hx = 468, hy = 22;                    // шапка поверх правого края лемнискаты
+      g.save();
+      g.translate(hx + hatW * 0.55, hy + hatW * 0.4);
+      g.rotate(0.14);
+      g.drawImage(hatImg, -hatW * 0.55, -hatW * 0.4, hatW, hatW);
+      g.restore();
     }
 
     g.globalCompositeOperation = "source-over";

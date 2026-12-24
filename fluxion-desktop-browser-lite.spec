@@ -44,6 +44,7 @@ a = Analysis(
     binaries=llama_cpp_binaries + ctranslate2_binaries,
     datas=[
         ("assets/icon-256.png", "assets"),  # the window icon
+        ("assets/santa_hat_120.png", "assets"),  # новогоднее: шапка Деда Мороза (holiday.py)
         ("assets/message.wav", "assets"),  # "answer ready" sound (desktop_browser/sound.py)
         ("config", "config"),
         ("core/model_catalog.json", "core"),  # catalog of the "Модели" page

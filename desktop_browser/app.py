@@ -2687,6 +2687,13 @@ class FluxionWindow(QMainWindow):
             sidebar_layout.addWidget(button)
             if index == PAGE_CHAT:
                 button.setChecked(True)
+                # новогоднее: шапка Деда Мороза на кнопке «Чат» (правый верхний угол)
+                from . import holiday
+                from .holiday import HatOverlay
+
+                hat = holiday.hat_pixmap()
+                if hat is not None and not hat.isNull():
+                    HatOverlay(button, hat).show()
 
         sidebar_layout.addWidget(self._history_panel(), 1)
 
@@ -2879,6 +2886,10 @@ class FluxionWindow(QMainWindow):
         m_help.addAction(act_logs)
         act_about = QAction(tr("О Fluxion"), self)
         act_about.triggered.connect(self._show_about)
+        from . import holiday
+
+        if holiday.is_holiday():
+            act_about.setIcon(holiday.snow_icon(16, "#00E5FF"))
         m_help.addAction(act_about)
 
     def _open_logs_folder(self) -> None:

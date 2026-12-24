@@ -81,3 +81,5 @@ _site/
 
 # Internal documents (roadmap, drafts): kept locally, not published
 docs/internal/
+
+.opencode/

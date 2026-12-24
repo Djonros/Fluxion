@@ -21,13 +21,40 @@ from PySide6.QtWidgets import QWidget
 
 
 class BrandBanner(QWidget):
-    """Header banner: "F-L-U-" + gradient ribbon (the X) + "-I-O-N"."""
+    """Header banner: "F-L-U-" + gradient ribbon (the X) + "-I-O-N".
+
+    В новогодний сезон поверх логотипа идёт тихий снег (desktop_browser/holiday.py).
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("brandBanner")
         self.setMinimumHeight(48)
         self._dark = True
+        # снег: x/y в долях ширины/высоты, размер, скорость, фаза покачивания
+        self._flakes = [
+            {"x": (i * 0.137) % 1.0, "y": (i * 0.311) % 1.0,
+             "r": 0.8 + (i * 7 % 4) * 0.4, "speed": 0.02 + (i * 5 % 6) * 0.004,
+             "phase": i * 1.13, "alpha": 0.25 + (i * 3 % 4) * 0.12}
+            for i in range(22)
+        ]
+        from .holiday import is_holiday
+
+        self._snow = is_holiday()
+        if self._snow:
+            from PySide6.QtCore import QTimer
+
+            self._timer = QTimer(self)
+            self._timer.timeout.connect(self._snow_tick)
+            self._timer.start(120)
+
+    def _snow_tick(self) -> None:
+        for f in self._flakes:
+            f["y"] += f["speed"]
+            if f["y"] > 1.05:
+                f["y"] = -0.05
+                f["x"] = (f["x"] + 0.37) % 1.0
+        self.update()
 
     def apply_colors(self, dark: bool) -> None:
         self._dark = dark
@@ -172,3 +199,17 @@ class BrandBanner(QWidget):
         painter.translate(0, -ribbon_h * 0.06)
         painter.drawPath(path1)
         painter.drawPath(path2)
+        painter.translate(0, ribbon_h * 0.06)
+
+        # ── новогоднее: снег поверх всего баннера ──
+        if getattr(self, "_snow", False):
+            import math as _math
+
+            painter.setPen(Qt.NoPen)
+            w, h = float(self.width()), float(self.height())
+            for f in self._flakes:
+                sway = _math.sin(_math.pi * 2 * f["y"] + f["phase"]) * 0.01
+                fx = (f["x"] + sway) * w
+                fy = f["y"] * h
+                painter.setBrush(QColor(255, 255, 255, int(f["alpha"] * 255)))
+                painter.drawEllipse(QPointF(fx, fy), f["r"], f["r"])
