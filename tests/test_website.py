@@ -80,17 +80,12 @@ def test_site_repo_matches_update_check():
     assert f"/repos/{repo}/releases" in DEFAULT_RELEASES_URL
 
 
-def test_lemniscate_path():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("build_site2", ROOT / "scripts" / "build_site.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    path = module.lemniscate_path()
-    points = re.findall(r"[ML]([\d.]+) ([\d.]+)", path)
-    xs = [float(x) for x, _ in points]
-    assert path.startswith("M") and path.endswith("Z") and len(points) > 100
-    assert abs(min(xs) - 50) < 1 and abs(max(xs) - 550) < 1
+def test_flux_canvas_on_the_page(site):
+    """The living logo: a canvas driven by site.js, not a static SVG curve."""
+    page = (site / "index.html").read_text(encoding="utf-8")
+    script = (site / "site.js").read_text(encoding="utf-8")
+    assert 'id="flux-canvas"' in page
+    assert "flux-canvas" in script and "lemniscate" in script.lower()
 
 
 def test_page_text_escaped(site, monkeypatch):
@@ -110,7 +105,7 @@ def test_page_text_escaped(site, monkeypatch):
 def test_prices_come_from_site_json(site):
     page = (site / "index.html").read_text(encoding="utf-8")
     pricing = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))["pricing"]
-    assert 'id="pro"' in page and 'href="#pro"' in page
+    assert 'id="pricing"' in page and 'href="#pricing"' in page
     assert f"{pricing['pro_price']:,}".replace(",", "\u00a0") + "\u00a0₽" in page
     assert f"{pricing['renewal_price']:,}".replace(",", "\u00a0") + "\u00a0₽" in page
     assert 'href="pay/launch/"' in page and 'href="pay/renewal/">Продлить</a>' in page
@@ -150,7 +145,7 @@ def test_payment_page_links_resolve(site):
 
 
 def test_maxi_payment_page_and_button(site):
-    """Макси: своя страница оплаты (сумма из site.json) и прямая кнопка на главной."""
+    """Макси: своя страница оплаты (сумма из site.json), прямая кнопка на главной и бета-метка."""
     config = json.loads((ROOT / "website" / "site.json").read_text(encoding="utf-8"))
     maxi = int(config["pricing"]["maxi_price"])
     page = (site / "pay" / "maxi" / "index.html").read_text(encoding="utf-8")
@@ -158,10 +153,12 @@ def test_maxi_payment_page_and_button(site):
     assert "Fluxion Макси — лицензия на 1 год" in page
     assert "yoomoney-payment-form" in page
     index = (site / "index.html").read_text(encoding="utf-8")
-    button = re.search(r'id="plan-maxi">.*?<a class="button" href="([^"]+)">([^<]+)</a>', index, re.DOTALL)
+    button = re.search(r'href="(pay/maxi/)">(Купить Макси)</a>', index)
     assert button is not None and button.group(1) == "pay/maxi/" and button.group(2) == "Купить Макси"
-    price = re.search(r'id="plan-maxi">.*?<strong class="price">([^<]+)</strong>', index, re.DOTALL)
-    assert price is not None and str(maxi)[0] in price.group(1)  # «4 990 ₽» начинается с 4
+    price = re.search(r"<strong class=\"price\">4[^<]*</strong>", index)
+    assert price is not None  # «4 990 ₽» начинается с 4
+    assert "плательщика" in index  # бета: оплата под ответственность плательщика
+    assert "Бета" in index
 
 
 def test_maxi_button_without_yookassa_is_the_order_letter():

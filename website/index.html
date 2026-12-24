@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fluxion — локальный AI-помощник для кода, текстов и документов</title>
+  <title>Fluxion — инженерный ИИ нового уровня</title>
   <meta name="description" content="Fluxion: чат, агент, ответы по вашим документам со ссылкой на страницу, письма вашим стилем, отчёты и нормоконтроль КОМПАС-3D и AutoCAD, инженерный калькулятор, архив КД, дообучение модели. Работает с локальными и облачными моделями, файлы не покидают компьютер. Скачать для Windows.">
-  <meta property="og:title" content="Fluxion — локальный AI-помощник для кода, текстов и документов">
-  <meta property="og:description" content="Код, тексты и документы в одном помощнике. Модель работает локально, файлы не покидают компьютер.">
+  <meta property="og:title" content="Fluxion — инженерный ИИ нового уровня">
+  <meta property="og:description" content="Чат, агент и документы в одном окне. Программа работает локально, файлы не покидают компьютер.">
   <meta property="og:image" content="{{SITE_URL}}og-image.png">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#0B1620">
+  <meta name="theme-color" content="#0B0F14">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,175 +17,226 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-repo="{{REPO}}" data-releases="{{RELEASES_URL}}">
-  <a class="skip" href="#download">К загрузке</a>
+  <a class="skip" href="#main">К содержанию</a>
 
-  <header class="top">
-    <a class="wordmark" href="#" aria-label="Fluxion, начало страницы">F-L-U-X-I-O-N</a>
-    <nav aria-label="Разделы">
-      <a href="#download">Скачать</a>
-      <a href="#pro">Цены</a>
-      <a href="#models">Модели</a>
-      <a href="#presets">Пресеты обучения</a>
-      <a href="{{DOCS_URL}}">Документация</a>
-      <a href="{{REPO_URL}}">GitHub</a>
-    </nav>
+  <header class="nav">
+    <div class="nav-pill">
+      <a class="wordmark" href="#" aria-label="Fluxion, начало страницы">F-L-U-X-I-O-N</a>
+      <nav aria-label="Разделы">
+        <a href="#features">Возможности</a>
+        <a href="#how">Как работает</a>
+        <a href="#pricing">Цены</a>
+        <a href="#models">Модели</a>
+        <a href="{{DOCS_URL}}">Документация</a>
+      </nav>
+      <a class="nav-cta" href="#download">Скачать</a>
+    </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-text">
-        <h1 id="hero-title">AI‑помощник для кода, текстов и документов на вашем компьютере</h1>
-        <p class="lead">Разбирается в коде и сам правит его в Pro, отвечает по вашим PDF, Word и Excel со ссылкой на страницу, пишет служебки и письма вашим стилем, проверяет сборки КОМПАС-3D и чертежи AutoCAD. Работает с локальными и облачными моделями, любую модель можно скачать по ссылке. Файлы не покидают компьютер, интернет нужен только чтобы скачать модель.</p>
-        <div class="cta">
-          <a class="button primary" id="dl-primary" href="{{LATEST_URL}}">Скачать для Windows</a>
-          <p class="cta-note" id="dl-primary-note">Для Windows 10 и 11, 64 бит</p>
-        </div>
-        <p class="secondary"><a href="{{LATEST_URL}}">Что нового в этой версии</a></p>
+      <p class="hero-tag">Чат, агент и документы в одном окне</p>
+      <h1 id="hero-title">Инженерный ИИ, который работает на вашем компьютере</h1>
+      <p class="lead">Fluxion правит код и проверяет правки тестами, отвечает по вашим PDF, Word и Excel со ссылкой на страницу, пишет служебки и письма вашим стилем, проверяет сборки КОМПАС-3D и чертежи AutoCAD. Файлы не покидают компьютер, интернет нужен только чтобы скачать модель.</p>
+      <div class="cta">
+        <a class="button primary" id="dl-primary" href="{{LATEST_URL}}">Скачать для Windows</a>
+        <a class="button ghost" href="#pricing">Смотреть цены</a>
       </div>
+      <p class="cta-note" id="dl-primary-note">Windows 10 и 11, 64 бит</p>
+      <ul class="hero-proof">
+        <li><strong>3 режима</strong> — Free, Pro и Макси</li>
+        <li><strong>1 990 ₽</strong> — лицензия Pro на год</li>
+        <li><strong>Без подписки</strong> — оплата раз в год</li>
+      </ul>
+    </section>
 
+    <section class="flux-visual">
       <figure class="flux">
-        <svg viewBox="20 64 560 232" role="img" aria-labelledby="flux-title">
-          <title id="flux-title">Точка движется по знаку бесконечности, стрелка показывает направление её движения</title>
-          <defs>
-            <linearGradient id="ribbon" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stop-color="#8B4BFF"/>
-              <stop offset="0.5" stop-color="#00E5FF"/>
-              <stop offset="1" stop-color="#8B4BFF"/>
-            </linearGradient>
-            <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" fill="#00E5FF"/>
-            </marker>
-          </defs>
-          <path class="curve" d="{{LEMNISCATE_PATH}}" fill="none" stroke="url(#ribbon)" stroke-width="3"/>
-          <text class="integral" x="300" y="196" text-anchor="middle">∫</text>
-          <line id="tangent" x1="480" y1="148" x2="532" y2="198" stroke="#00E5FF" stroke-width="2.5" marker-end="url(#tip)"/>
-          <text id="tangent-label" class="dot-x" x="546" y="222">ẋ</text>
-          <circle id="point" cx="480" cy="148" r="7" fill="#B4FF39"/>
-        </svg>
-        <figcaption><span class="dot-x">ẋ</span> — так Ньютон записывал флюксию, скорость изменения величины. Отсюда название: точка бежит по знаку бесконечности, стрелка показывает её флюксию.</figcaption>
+        <canvas id="flux-canvas" role="img" aria-label="Живой логотип Fluxion: светящаяся галактическая лента-лемниската из мерцающих частиц"></canvas>
       </figure>
     </section>
 
-    <section class="features" aria-label="Возможности">
-      <dl>
-        <div><dt>Чат</dt><dd>Вопросы о коде, письма, переводы и тексты, с учётом вашего проекта и, если нужно, веб-поиска. Можно голосом: диктовка, озвучка ответов и разговор без рук.</dd></div>
-        <div><dt>Агент</dt><dd>Находит нужные файлы и разбирается в коде проекта. В Pro сам правит код и запускает тесты, пока правка не пройдёт; перед первой правкой делает снимок проекта, так что изменения можно откатить.</dd></div>
-        <div><dt>Ответы по документам</dt><dd>Индекс кода и документов (PDF, Word, Excel, PowerPoint) на вашем диске. Под ответом — источники: файл и страница, лист или слайд, щелчок открывает документ.</dd></div>
-        <div><dt>Мой стиль письма <span class="badge">Pro</span></dt><dd>Дайте Fluxion несколько своих служебок, пояснительных записок и писем заказчикам — он опишет вашу манеру и будет писать так же: обращения, обороты, подпись. Без дообучения и видеокарты.</dd></div>
-        <div><dt>Отчёт по сборке КОМПАС-3D <span class="badge">Pro</span></dt><dd>Сводная ведомость, металлоёмкость, сварка, покраска и трудоёмкость готовой сборки в Excel. Модель открывается только для чтения, ссылки в отчёте открывают детали.</dd></div>
-        <div><dt>Нормоконтроль сборки <span class="badge">Pro</span></dt><dd>Перед отчётом — спорные места: покупные не в «Прочих изделиях», нет материала, модели из других проектов и общих библиотек. «Исправить в модели» и «Задать материал» из справочника КОМПАС — с вашего согласия и с резервной копией.</dd></div>
-        <div><dt>Пакет на лазер <span class="badge">Pro</span></dt><dd>Развёртки всех листовых деталей сборки — с подсборками и исполнениями — в DXF 1:1 без рамки и текстов, разложенные по папкам толщин.</dd></div>
-        <div><dt>Нормоконтроль AutoCAD <span class="badge">Pro</span></dt><dd>Чертёж DWG или DXF по ЕСКД и СПДС: пустые графы штампа, масштаб, шрифты ГОСТ 2.304, слои, подменённые размеры. Замечания — в Excel, ваш файл не меняется.</dd></div>
-        <div><dt>Архив КД <span class="badge">Pro</span></dt><dd>Поиск по архиву конструкторской документации: модели и чертежи КОМПАС-3D без запуска КОМПАСа, DWG и DXF, PDF, Word и Excel, сканы с распознаванием текста. Спросите в чате «/архив рама прицепа после 2019» — ответ придёт с источниками: файл, страница, обозначение.</dd></div>
-        <div><dt>Инженерный калькулятор</dt><dd>Сварные швы, болты, балки, рама прицепа целиком, стойки, гибка листа, валы — по формулам, с запасом и выводом: «запас 1,1 — мало: катет 8 мм даёт запас 1,6». Спросите в чате «/расчёт» своими словами, нагрузки — хоть в тоннах. Отчёт в Excel и PDF — в Pro.</dd></div>
-        <div><dt>Детали в КОМПАС-3D <span class="badge">бета</span></dt><dd>Напишите «уголок 50х30 из листа 2 мм, 09Г2С» — Fluxion построит деталь по шаблону в вашем КОМПАС-3D, с материалом и массой. Для гнутых деталей из листа сохранит развёртку в DXF для лазерной резки.</dd></div>
-        <div><dt>Модели</dt><dd>Каталог моделей для кода и текстов с подсказкой по видеокарте, любая модель GGUF по ссылке с Hugging Face, облачные модели по API в Pro.</dd></div>
-        <div><dt>Дообучение <span class="badge">Pro</span></dt><dd>QLoRA на ваших примерах, чтобы модель писала в стиле вашей команды. Датасет можно собрать из своих документов: Fluxion составит пары «вопрос — ответ», вы их проверите. Для обучения нужна видеокарта NVIDIA.</dd></div>
-        <div><dt>Инструкция</dt><dd>Как пользоваться каждым инструментом — пошагово, с примерами, прямо в программе: «Помощь → Инструкция» или F1, с поиском и кнопкой «Открыть инструмент».</dd></div>
-      </dl>
+    <section class="tagline reveal" id="tagline" aria-label="Главное о Fluxion">
+      <p><span>Локально</span> <span>у вас</span> <span>на</span> <span>компьютере,</span> <span>быстро</span> <span>и</span> <span>приватно.</span> <span>Документы,</span> <span>код</span> <span>и</span> <span>чертежи</span> <span>не</span> <span>покидают</span> <span>рабочее</span> <span>место.</span></p>
     </section>
 
-    <section id="download" aria-labelledby="download-title">
-      <h2 id="download-title">Скачать</h2>
-      <p class="section-lead">Одна программа со всеми инструментами. Pro включается ключом в ней же — ничего переустанавливать не нужно.</p>
-
-      <div class="builds">
-        <div class="build" id="build-app">
-          <div class="build-text">
-            <h3>Fluxion для Windows</h3>
-            <p>Программа целиком: чат, агент, ответы по документам, веб-поиск, КОМПАС-3D и AutoCAD, инженерный калькулятор, архив КД, загрузка моделей и дообучение (окружение для обучения программа скачает сама).</p>
-            <p class="build-alt">Без установки: <a data-asset="Lite" href="{{LATEST_URL}}">портативная версия .7z</a> <span class="size" data-size-for="Lite"></span></p>
-            <p class="sha" data-sha-for="Setup" hidden></p>
-            <p class="sha" data-sha-for="Lite" hidden></p>
-            <p class="sha-how">Проверить скачанный файл: <code>certutil -hashfile FluxionSetup-&lt;версия&gt;.exe SHA256</code> — строка должна совпасть. Программа сверяет её сама при обновлении в один клик.</p>
-          </div>
-          <div class="build-action">
-            <span class="size" data-size-for="Setup"></span>
-            <a class="button primary" data-asset="Setup" href="{{LATEST_URL}}">Скачать FluxionSetup.exe</a>
-          </div>
-        </div>
-        <div class="build" id="build-mobile">
-          <div class="build-text">
-            <h3>Fluxion Mobile для Android</h3>
-            <p>Чат о коде и текстах прямо на телефоне, без интернета: модели GGUF работают на процессоре через llama.cpp. Откройте папку проекта, и Fluxion найдёт нужный код по смыслу и учтёт его в ответе.</p>
-            <p class="build-alt">Android 9 и новее, 64 бит. <span data-mobile-version>Ранняя версия</span>.</p>
-          </div>
-          <div class="build-action">
-            <span class="size" data-size-for="Mobile"></span>
-            <a class="button" data-asset="Mobile" href="https://github.com/{{REPO}}/releases?q=mobile">Скачать APK</a>
-          </div>
-        </div>
+    <section class="features" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Возможности</h2>
+      <p class="section-lead">Четырнадцать инструментов в одном окне: от чата и агента до нормоконтроля сборок КОМПАС-3D.</p>
+      <div class="feature-grid">
+        <article class="card reveal">
+          <h3>Чат</h3>
+          <p>Вопросы о коде, письма, переводы и тексты, с учётом вашего проекта и, если нужно, веб-поиска. Можно голосом: диктовка, озвучка ответов и разговор без рук.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Агент</h3>
+          <p>Находит нужные файлы и разбирается в коде проекта. В Pro сам правит код и запускает тесты, пока правка не пройдёт; перед первой правкой делает снимок проекта, так что изменения можно откатить.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Ответы по документам</h3>
+          <p>Индекс кода и документов (PDF, Word, Excel, PowerPoint) на вашем диске. Под ответом — источники: файл и страница, лист или слайд, щелчок открывает документ.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Мой стиль письма <span class="badge">Pro</span></h3>
+          <p>Дайте Fluxion несколько своих служебок, пояснительных записок и писем заказчикам — он опишет вашу манеру и будет писать так же: обращения, обороты, подпись. Без дообучения и видеокарты.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Отчёт по сборке КОМПАС-3D <span class="badge">Pro</span></h3>
+          <p>Сводная ведомость, металлоёмкость, сварка, покраска и трудоёмкость готовой сборки в Excel. Модель открывается только для чтения, ссылки в отчёте открывают детали.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Нормоконтроль сборки <span class="badge">Pro</span></h3>
+          <p>Перед отчётом — спорные места: покупные не в «Прочих изделиях», нет материала, модели из других проектов и общих библиотек. «Исправить в модели» и «Задать материал» из справочника КОМПАС — с вашего согласия и с резервной копией.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Пакет на лазер <span class="badge">Pro</span></h3>
+          <p>Развёртки всех листовых деталей сборки — с подсборками и исполнениями — в DXF 1:1 без рамки и текстов, разложенные по папкам толщин.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Нормоконтроль AutoCAD <span class="badge">Pro</span></h3>
+          <p>Чертёж DWG или DXF по ЕСКД и СПДС: пустые графы штампа, масштаб, шрифты ГОСТ 2.304, слои, подменённые размеры. Замечания — в Excel, ваш файл не меняется.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Архив КД <span class="badge">Pro</span></h3>
+          <p>Поиск по архиву конструкторской документации: модели и чертежи КОМПАС-3D без запуска КОМПАСа, DWG и DXF, PDF, Word и Excel, сканы с распознаванием текста. Спросите в чате «/архив рама прицепа после 2019» — ответ придёт с источниками: файл, страница, обозначение.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Инженерный калькулятор</h3>
+          <p>Сварные швы, болты, балки, рама прицепа целиком, стойки, гибка листа, валы — по формулам, с запасом и выводом: «запас 1,1 — мало: катет 8 мм даёт запас 1,6». Спросите в чате «/расчёт» своими словами, нагрузки — хоть в тоннах. Отчёт в Excel и PDF — в Pro.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Детали в КОМПАС-3D <span class="badge">бета</span></h3>
+          <p>Напишите «уголок 50х30 из листа 2 мм, 09Г2С» — Fluxion построит деталь по шаблону в вашем КОМПАС-3D, с материалом и массой. Для гнутых деталей из листа сохранит развёртку в DXF для лазерной резки.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Модели</h3>
+          <p>Каталог моделей для кода и текстов с подсказкой по видеокарте, любая модель GGUF по ссылке с Hugging Face, облачные модели по API в Pro.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Дообучение <span class="badge">Pro</span></h3>
+          <p>QLoRA на ваших примерах, чтобы модель писала в стиле вашей команды. Датасет можно собрать из своих документов: Fluxion составит пары «вопрос — ответ», вы их проверите. Для обучения нужна видеокарта NVIDIA.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Инструкция</h3>
+          <p>Как пользоваться каждым инструментом — пошагово, с примерами, прямо в программе: «Помощь → Инструкция» или F1, с поиском и кнопкой «Открыть инструмент».</p>
+        </article>
       </div>
+    </section>
 
-      <div class="two-col">
-        <div>
-          <h3>Установка</h3>
-          <ol class="steps">
-            <li>Скачайте <code>FluxionSetup.exe</code>, запустите — готово. Права администратора не нужны. Если Windows покажет предупреждение SmartScreen: «Подробнее» → «Выполнить в любом случае».</li>
-            <li>Мастер первичной настройки проверит компьютер. Модель скачайте на странице «Модели» или положите файл вручную, как описано ниже.</li>
-            <li>Обновление — одним кликом: когда выйдет новая версия, Fluxion предложит «Обновить сейчас», сам скачает и поставит её. Чаты, индексы и настройки сохранятся.</li>
-          </ol>
-          <p>Портативная версия — архив <code>.7z</code>: распакуйте его, например бесплатным 7-Zip, и запустите <code>FluxionBrowserLite.exe</code>. Чтобы данные хранились в той же папке (для флешки), положите рядом с exe пустой файл <code>portable.txt</code>.</p>
-        </div>
-        <div>
-          <h3>Что нужно компьютеру</h3>
-          <ul class="plain">
-            <li>Windows 10 или 11, 64 бит.</li>
-            <li>Память под модель: 7B занимает около 4,7 ГБ, 3B — около 2,2 ГБ.</li>
-            <li>Видеокарта не обязательна: модель работает на процессоре. С видеокартой NVIDIA ответы быстрее.</li>
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">Как это работает</h2>
+      <p class="section-lead">Три шага от установки до первого ответа: без настройки прокси и возни в терминале.</p>
+      <ol class="how-steps">
+        <li class="reveal">
+          <span class="step-num">1</span>
+          <h3>Скачайте и установите</h3>
+          <p>FluxionSetup.exe ставит программу за минуту. Модель можно скачать прямо в программе, каталожные размеры подскажут подходящую по железу.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-num">2</span>
+          <h3>Подключите проект или документы</h3>
+          <p>Укажите папку с кодом или документами — Fluxion проиндексирует их локально и будет отвечать со ссылками на файлы и страницы.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-num">3</span>
+          <h3>Спросите или поручите</h3>
+          <p>Задайте вопрос текстом или голосом, попросите поправить код или собрать отчёт по сборке. Pro и Макси включаются ключом в той же программе.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="why" aria-labelledby="why-title">
+      <h2 id="why-title">Почему Fluxion</h2>
+      <p class="section-lead">Программа для Windows, которая работает целиком у вас на компьютере.</p>
+      <div class="why-grid">
+        <article class="why-card reveal">
+          <h3>На вашем ПК</h3>
+          <p>Чат, агент и поиск по документам выполняются локально. Никакой регистрации: ключ Pro вставляется в окно «Лицензия».</p>
+        </article>
+        <article class="why-card reveal">
+          <h3>Без подписки</h3>
+          <p>Лицензия на год, оплата один раз через ЮKassa: картой или через СБП. Ключ привязан к вашему компьютеру и работает без интернета.</p>
+        </article>
+        <article class="why-card reveal">
+          <h3>Инженерные инструменты</h3>
+          <p>КОМПАС-3D и AutoCAD, нормоконтроль, отчёты и пакет на лазер — то, чего нет в обычных ИИ-чатах.</p>
+        </article>
+        <article class="why-card reveal">
+          <h3>Любые модели</h3>
+          <p>Локальные GGUF любых размеров и облачные модели по API (Pro). Переключение моделей в один клик, подсказка по вашей видеокарте.</p>
+        </article>
+        <article class="why-card reveal">
+          <h3>Оплата в рублях</h3>
+          <p>Один платёж в год через ЮKassa: картой или через СБП. Для организаций выставляется счёт; оплату принимает самозанятый.</p>
+        </article>
+        <article class="why-card reveal">
+          <h3>Открытый код</h3>
+          <p>Исходники открыты под лицензией Apache 2.0: программу можно проверить самому или собрать из репозитория.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="pricing" id="pricing" aria-labelledby="pricing-title">
+      <h2 id="pricing-title">Тарифы</h2>
+      <p class="section-lead">Бесплатно для начала, Pro для работы, Макси для GUI-агента. Лицензия на год, оплата в рублях.</p>
+      <div class="plans">
+        <article class="plan reveal">
+          <h3>Fluxion</h3>
+          <p class="plan-desc">Бесплатно, навсегда</p>
+          <p class="plan-price">0 ₽<span>/ год</span></p>
+          <ul>
+            <li>Чат, ответы по документам, справка</li>
+            <li>Агент с подтверждением правок</li>
+            <li>Инженерный калькулятор</li>
+            <li>Модели 7B и 3B, любые GGUF</li>
+            <li>Детали в КОМПАС-3D (бета)</li>
           </ul>
+          <a class="button ghost" href="#download">Скачать</a>
+        </article>
+        <article class="plan featured reveal">
+          <p class="plan-flag">Популярный</p>
+          <h3>Pro</h3>
+          <p class="plan-desc">Для инженеров и разработчиков</p>
+          <p class="plan-price">{{PRO_PRICE_HTML}}<span>/ разово</span></p>
+          <p class="plan-note">{{PRO_PRICE_NOTE}}</p>
+          <ul>
+            <li>Всё из бесплатной версии, а также:</li>
+            <li>Агент сам правит код и прогоняет тесты</li>
+            <li>Терминал run_shell с подтверждением опасных команд</li>
+            <li>Мой стиль письма, помощник с Битрикс24 и 1С</li>
+            <li>Отчёты и нормоконтроль КОМПАС-3D с исправлением в модели</li>
+            <li>Пакет на лазер и нормоконтроль AutoCAD</li>
+            <li>Архив КД и дообучение моделей</li>
+            <li>Расширенный каталог моделей (14B, 32B, Q8_0)</li>
+          </ul>
+          <a class="button primary" href="{{BUY_PRO_URL}}">Купить Pro</a>
+        </article>
+        <article class="plan reveal">
+          <p class="plan-flag beta">Бета</p>
+          <h3>Макси</h3>
+          <p class="plan-desc">GUI-агент, который работает за вас</p>
+          <p class="plan-price">{{MAXI_PRICE_HTML}}<span>/ разово</span></p>
+          <ul>
+            <li>Всё из Pro, а также:</li>
+            <li>GUI-агент: видит экран и работает в программах за вас</li>
+            <li>Составляет план, кликает, заполняет формы, сам проверяет результат</li>
+            <li>Каждое действие с вашего одобрения, скриншоты не покидают компьютер</li>
+            <li>Управление агентом с телефона</li>
+            <li>Программа дорабатывается: оплата под ответственность плательщика</li>
+          </ul>
+          <a class="button ghost" href="{{MAXI_URL}}">{{MAXI_BUTTON}}</a>
+        </article>
+      </div>
+      <div class="renewal">
+        <div class="renewal-text">
+          <h3>Продление обновлений</h3>
+          <p>По желанию, через год после покупки. Без продления Pro продолжает работать во всех версиях, вышедших за оплаченный год; продление открывает его в более новых.</p>
+        </div>
+        <div class="renewal-action">
+          <span class="price-box"><strong class="price">{{RENEWAL_PRICE}}</strong><span class="price-term">в год</span></span>
+          {{RENEWAL_BUY_HTML}}
         </div>
       </div>
-    </section>
-
-    <section id="pro" aria-labelledby="pro-title">
-      <h2 id="pro-title">Цены</h2>
-      <p class="section-lead">Программа бесплатна. Pro покупается один раз и остаётся у вас: без подписки и без аккаунта, ключ проверяется на вашем компьютере.</p>
-
-      <div class="builds">
-        <div class="build">
-          <div class="build-text">
-            <h3>Fluxion</h3>
-            <p>Чат и голос, ответы по документам с источниками, веб-поиск, агент в режиме чтения, модели 7B и 3B, инженерный калькулятор, детали в КОМПАС-3D (бета), датасет из документов. Три пробные правки файлов агентом, чтобы оценить Pro.</p>
-          </div>
-          <div class="build-action">
-            <strong class="price">Бесплатно</strong>
-            <a class="button" href="#download">Скачать</a>
-          </div>
-        </div>
-        <div class="build" id="plan-pro">
-          <div class="build-text">
-            <h3>Fluxion Pro</h3>
-            <p>Агент сам правит код и проверяет правки тестами, терминал run_shell (powershell, bash, wsl) с подтверждением опасных команд, «Мой стиль письма», помощник с Битрикс24, 1С, КОМПАС-3D и AutoCAD, отчёты и нормоконтроль сборок КОМПАС-3D с исправлением в модели, пакет на лазер и раскрой листа, расширенный каталог моделей (14B, 32B, Q8_0).</p>
-            <p class="price-note">{{PRO_PRICE_NOTE}}</p>
-          </div>
-          <div class="build-action">
-            <span class="price-box">{{PRO_PRICE_HTML}}<span class="price-term">разово</span></span>
-            <a class="button primary" href="{{BUY_PRO_URL}}">Купить Pro</a>
-          </div>
-        </div>
-        <div class="build" id="plan-maxi">
-          <div class="build-text">
-            <h3>Fluxion Макси <span class="beta">бета</span></h3>
-            <p>Всё из Pro, плюс GUI-агент: агент видит экран и работает в программах за вас — составляет план, кликает, заполняет формы, сам проверяет результат. Каждое действие только с вашего одобрения, всё локально, скриншоты не покидают компьютер. Программа дорабатывается: оплата принимается под ответственность плательщика.</p>
-          </div>
-          <div class="build-action">
-            <span class="price-box">{{MAXI_PRICE_HTML}}<span class="price-term">разово</span></span>
-            <a class="button" href="{{MAXI_URL}}">{{MAXI_BUTTON}}</a>
-          </div>
-        </div>
-        <div class="build">
-          <div class="build-text">
-            <h3>Продление обновлений</h3>
-            <p>По желанию, через год после покупки. Без продления Pro продолжает работать во всех версиях, вышедших за оплаченный год; продление открывает его в более новых.</p>
-          </div>
-          <div class="build-action">
-            <span class="price-box"><strong class="price">{{RENEWAL_PRICE}}</strong><span class="price-term">в год</span></span>
-            {{RENEWAL_BUY_HTML}}
-          </div>
-        </div>
-      </div>
-
       <div class="two-col">
         <div>
           <h3>Как купить</h3>
@@ -250,6 +301,104 @@
         </div>
       </div>
     </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Скачать</h2>
+      <p class="section-lead">Программа одна, со всеми инструментами. Pro включается ключом в ней же — ничего доустанавливать не нужно.</p>
+      <div class="builds">
+        <div class="build" id="build-app">
+          <div class="build-text">
+            <h3>Fluxion для Windows</h3>
+            <p>Программа целиком: чат, агент, ответы по документам, веб-поиск, КОМПАС-3D и AutoCAD, инженерный калькулятор, архив КД, загрузка моделей и дообучение (для обучения программа сама ставит нужное окружение).</p>
+            <p class="build-alt">Для распакованных: <a data-asset="Lite" href="{{LATEST_URL}}">портативный архив .7z</a> <span class="size" data-size-for="Lite"></span></p>
+            <p class="sha" data-sha-for="Setup" hidden></p>
+            <p class="sha" data-sha-for="Lite" hidden></p>
+            <p class="sha-how">Проверить скачанный файл: <code>certutil -hashfile FluxionSetup-&lt;версия&gt;.exe SHA256</code> — строка должна совпасть. Программа обновляется сама, без переустановки.</p>
+          </div>
+          <div class="build-action">
+            <span class="size" data-size-for="Setup"></span>
+            <a class="button primary" data-asset="Setup" href="{{LATEST_URL}}">Скачать FluxionSetup.exe</a>
+          </div>
+        </div>
+        <div class="build" id="build-mobile">
+          <div class="build-text">
+            <h3>Fluxion Mobile для Android</h3>
+            <p>Чат и голос с текстом прямо с телефона, без интернета: модель GGUF работает на телефоне через llama.cpp. Свяжите с программой на компьютере, и Fluxion доступен там, где нужен.</p>
+            <p class="build-alt">Android 9 и новее, 64 бит. <span data-mobile-version>Ранняя версия</span>.</p>
+          </div>
+          <div class="build-action">
+            <span class="size" data-size-for="Mobile"></span>
+            <a class="button" data-asset="Mobile" href="https://github.com/{{REPO}}/releases?q=mobile">Скачать APK</a>
+          </div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h3>Установка</h3>
+          <ol class="steps">
+            <li>Запустите <code>FluxionSetup.exe</code>, дальше — готово. Права администратора не нужны. Если Windows покажет предупреждение SmartScreen: «Подробнее» → «Выполнить в любом случае».</li>
+            <li>При первом запуске программа предложит скачать модель. Выберите подходящую по вашей видеокарте — размер и подсказка показаны рядом.</li>
+            <li>Дальше — обычный чат: спросите о коде, документах или расчёте. Индекс проекта считается в фоне, прогресс виден в программе.</li>
+          </ol>
+          <p>Портативная версия — архив <code>.7z</code>: распакуйте где удобно, например через 7-Zip, и запустите <code>FluxionBrowserLite.exe</code>. Чтобы держать настройки в той же папке (для флешки), положите рядом с exe пустой файл <code>portable.txt</code>.</p>
+        </div>
+        <div>
+          <h3>Что нужно для работы</h3>
+          <ul class="plain">
+            <li>Windows 10 или 11, 64 бит.</li>
+            <li>Модели для работы: 7B бесплатно весит 4,7 ГБ, 3B — около 2,2 ГБ.</li>
+            <li>Видеокарта не обязательна: модель работает на процессоре. С видеокартой NVIDIA ответы быстрее.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Вопросы и ответы</h2>
+      <div class="faq-list">
+        <details class="reveal">
+          <summary>Это точно локально? Файлы не уходят в облако?</summary>
+          <p>Да. Чат, агент и поиск по документам выполняются на вашем компьютере. Интернет нужен только чтобы скачать модель и, если включите, веб-поиск. Облачные модели по API (Pro) включаются отдельно и по умолчанию выключены.</p>
+        </details>
+        <details class="reveal">
+          <summary>Какие требования к компьютеру?</summary>
+          <p>Windows 10 или 11, 64 бит. Для бесплатных моделей 7B достаточно 16 ГБ памяти и любой видеокарты: модель работает и на процессоре, просто медленнее. С NVIDIA ответы быстрее. Модели 3B идут даже на слабых ноутбуках.</p>
+        </details>
+        <details class="reveal">
+          <summary>Чем Pro отличается от бесплатной версии?</summary>
+          <p>Программа одна. Pro открывает агент с самостоятельными правками кода, «Мой стиль письма», отчёты и нормоконтроль КОМПАС-3D, пакет на лазер, нормоконтроль AutoCAD, архив КД, дообучение и расширенный каталог моделей. Ключ вставляется в ту же программу.</p>
+        </details>
+        <details class="reveal">
+          <summary>Что такое Макси и почему бета?</summary>
+          <p>Макси добавляет GUI-агента: он видит экран, строит план по шагам и работает в ваших программах за вас, каждое действие — с вашего одобрения. Возможности активно дорабатываются, поэтому статус бета: оплата принимается под ответственность плательщика.</p>
+        </details>
+        <details class="reveal">
+          <summary>Как происходит оплата и что с чеком?</summary>
+          <p>Оплата проходит на стороне ЮKassa: картой или через СБП, в рублях. Чек самозанятого приходит на вашу почту вместе с ключом. Для организаций выставляем счёт — напишите на почту поддержки.</p>
+        </details>
+        <details class="reveal">
+          <summary>Письмо с ключом не пришло. Что делать?</summary>
+          <p>Ключ приходит в течение 1–2 рабочих дней. Проверьте папку «Спам». Если и там пусто — напишите на <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>: дату и сумму платежа, выпустим ключ вручную.</p>
+        </details>
+        <details class="reveal">
+          <summary>Можно перенести лицензию на другой компьютер?</summary>
+          <p>Да. Напишите на <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> с почты, на которую покупали ключ: выпустим ключ на новый код устройства. Старый ключ при этом гасится.</p>
+        </details>
+        <details class="reveal">
+          <summary>Что будет через год?</summary>
+          <p>Лицензия бессрочная: программа продолжит работать во всех версиях, вышедших за оплаченный год. Продление за {{RENEWAL_PRICE}} открывает версии, выпущенные позже. Никаких автоплатежей: продление — отдельная оплата по вашему желанию.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="final-cta reveal" aria-labelledby="cta-title">
+      <h2 id="cta-title">Запустите Fluxion за минуту</h2>
+      <p>Скачайте программу, подключите проект или папку с документами — и спросите что-нибудь. Бесплатной версии достаточно, чтобы понять, как это работает.</p>
+      <div class="cta">
+        <a class="button primary" id="dl-final" href="{{LATEST_URL}}">Скачать для Windows</a>
+        <a class="button ghost" href="{{DOCS_URL}}">Читать документацию</a>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -261,7 +410,6 @@
       <a href="details/">Реквизиты</a>
       <a href="offer/">Оферта</a>
       <a href="{{DOCS_URL}}privacy/">Приватность</a>
-      <a href="{{DOCS_URL}}privacy-en/" lang="en">Privacy (EN)</a>
     </nav>
     <p class="fine">Fluxion распространяется под лицензией Apache 2.0.</p>
   </footer>

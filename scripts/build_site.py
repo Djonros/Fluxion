@@ -121,20 +121,6 @@ def preset_rows(presets: list) -> str:
     return "\n".join(rows)
 
 
-def lemniscate_path(cx: float = 300, cy: float = 180, a: float = 250, steps: int = 240) -> str:
-    """Bernoulli's lemniscate (the ∞ sign) as an SVG path; the same formula
-    drives the moving point in site.js."""
-    import math
-
-    points = []
-    for i in range(steps + 1):
-        t = 2 * math.pi * i / steps
-        d = 1 + math.sin(t) ** 2
-        points.append((cx + a * math.cos(t) / d, cy + a * math.sin(t) * math.cos(t) / d))
-    head = f"M{points[0][0]:.1f} {points[0][1]:.1f}"
-    return head + "".join(f" L{x:.1f} {y:.1f}" for x, y in points[1:]) + " Z"
-
-
 def render(template: str, values: dict[str, str]) -> str:
     def repl(match: re.Match) -> str:
         key = match.group(1)
@@ -437,7 +423,6 @@ def build(out: Path) -> Path:
         "MODEL_ROWS": model_rows(catalog),
         "PRESET_ROWS": preset_rows(presets),
         "SITE_URL": html.escape(config.get("site_url", ""), quote=True),
-        "LEMNISCATE_PATH": lemniscate_path(),
         **pricing_values(config["pricing"]),
     }
     template = (WEBSITE / "index.html").read_text(encoding="utf-8")

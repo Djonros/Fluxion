@@ -860,6 +860,48 @@ def test_sticky_scroll_wired_to_training_log(qapp, tmp_path):
     window.close()
 
 
+def test_sticky_scroll_stream_keeps_bottom_and_allows_scrolling_back_down(qapp, tmp_path):
+    """Регрессия «полоса прыгает туда-сюда»: во время стрима внизу остаёмся внизу,
+    читателя не трогаем, а «вниз» (кнопкой) во время стрима работает и не откатывается."""
+    window = _window(qapp, tmp_path, assistant=FakeAssistant())
+    window.resize(1000, 640)
+    window.show()
+    _settle(qapp)
+    for index in range(40):
+        window._messages.append({"role": "user", "text": f"Вопрос {index}", "meta": ""})
+    window._messages.append({"role": "assistant", "text": "", "meta": ""})
+    window._render_messages()
+    _settle(qapp)
+    bar = window.messages.verticalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == bar.maximum()
+
+    # у дна: стрим держит внизу, флаг sticky не сбрасывается от роста документа
+    for index in range(10):
+        window._on_token(f"строка {index}\n\n")
+        _settle(qapp)
+        assert window.messages.property("sticky") is True
+        assert bar.value() == bar.maximum()
+
+    # ушёл вверх читать: позиция не меняется, видна кнопка «вниз»
+    bar.setValue(bar.maximum() // 3)
+    _settle(qapp)
+    reading_at = bar.value()
+    for index in range(10):
+        window._on_token(f"ещё {index}\n\n")
+        _settle(qapp)
+        assert bar.value() == reading_at
+    assert window.scroll_down_button.isVisible()
+
+    # «вниз» во время стрима: перемотало и не откатывает следующий токен
+    window._scroll_chat_to_bottom()
+    _settle(qapp)
+    window._on_token("финальный токен\n\n")
+    _settle(qapp)
+    assert bar.value() == bar.maximum()
+    assert not window.scroll_down_button.isVisible()
+    window.close()
+
+
 # ── model selector ──────────────────────────────────────────────────────────
 
 

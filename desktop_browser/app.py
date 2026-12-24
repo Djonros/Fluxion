@@ -3509,11 +3509,19 @@ class FluxionWindow(QMainWindow):
         scrollbar = view.verticalScrollBar()
 
         def on_value(value: int) -> None:
-            if view.property("sticky_hold"):
-                return
+            if view.property("sticky_hold") or view.property("restore_of") is not None:
+                return  # служебные прыжки позиции (setHtml и восстановление) — не «пользователь ушёл»
             view.setProperty("sticky", value >= scrollbar.maximum() - STICKY_SCROLL_SLACK)
 
         scrollbar.valueChanged.connect(on_value)
+
+        def on_range(maximum: int) -> None:
+            # документ вырос во время стрима: читатель у дна — остаёмся внизу,
+            # иначе (читает историю) — не трогаем его позицию
+            if view.property("sticky") and view.property("restore_of") is None:
+                scrollbar.setValue(maximum)
+
+        scrollbar.rangeChanged.connect(on_range)
 
     def _update_scroll_down_button(self, value: int) -> None:
         """Кнопка «вниз» видна, когда чат прокручен выше конца."""
@@ -3554,13 +3562,23 @@ class FluxionWindow(QMainWindow):
         scrollbar = view.verticalScrollBar()
         sticky = bool(view.property("sticky"))
         position = scrollbar.value()
+        render = object()  # метка свежего рендера: устаревшие восстановления пропускаются
+        view.setProperty("restore_of", render)
         view.setProperty("sticky_hold", True)
         try:
             view.setHtml(content)
-            scrollbar.setValue(scrollbar.maximum() if sticky else position)
         finally:
             view.setProperty("sticky_hold", False)
-        self._follow_scroll(view)
+
+        def restore() -> None:
+            if view.property("restore_of") is not render:
+                return  # уже есть более свежий рендер — он и вернёт позицию
+            view.setProperty("restore_of", None)
+            # после лейаута, не внутри setHtml: там диапазон ещё пуст (максимум 0)
+            # и setValue зажимало позицию к нулю — полоса «прыгала туда-сюда»
+            scrollbar.setValue(scrollbar.maximum() if sticky else position)
+
+        QTimer.singleShot(0, view, restore)
 
     # ── project page ─────────────────────────────────────────────────────
 
