@@ -3,20 +3,22 @@
 (() => {
   "use strict";
 
-  // ── the living logo: a galaxy ribbon on Bernoulli's lemniscate ─────────
-  // A canvas repaints the ∞ ribbon every frame: a dense core of glowing
-  // filament curves and thousands of star particles twinkling along it.
-  // Static frame under reduced motion.
+  // ── the living logo: готовая лента-«бесконечность» + движение поверх ──
+  // Canvas repaints every frame: the ribbon image breathes, wandering halos
+  // and sparks run along it. Static frame under reduced motion.
   const canvas = document.getElementById("flux-canvas");
   const W = 600, H = 340;              // logical canvas size
-  const CX = 300, CY = 170, A = 250;   // lemniscate centre and half-width
+  const CX = 300, CY = 170, A = 250;   // ось ленты для искр и ореолов
   const RIBBON_W = 34;                 // ribbon half-width, px
-  const FILAMENTS = 64;               // glowing curves inside the ribbon
-  const STARS = 1500;                  // drifting particles
   const rand = (min, max) => min + Math.random() * (max - min);
 
+  // ── логотип: готовая лента-«бесконечность» + живое свечение поверх ──
+  const logoImg = new Image();
+  logoImg.src = "logo-ribbon.png";
+  let logoReady = false;
+  logoImg.onload = () => { logoReady = true; };
+
   // ── новогоднее: шапка Деда Мороза на правой петле и снег ──
-  const HAT_W = 190;
   const hatImg = new Image();
   hatImg.src = "santa-hat.png";
   let hatReady = false;
@@ -37,29 +39,20 @@
     return [CX + (A * scale * Math.cos(t)) / d, CY + (A * scale * Math.sin(t) * Math.cos(t)) / d + off * 0.18];
   };
 
-  // filament offset and colour are fixed per curve; palette matches the brand
+  // ── новогоднее отключение: 14 января шапка и снег убираются сами ──
+  const holidayOn = (() => {
+    const now = new Date();
+    const m = now.getMonth() + 1, d = now.getDate();
+    return (m === 12 && d >= 1) || (m === 1 && d <= 14);
+  })();
+
+  // искры: палитра бренда
   const PALETTE = [
     [139, 75, 255],   // violet
     [0, 229, 255],    // cyan
     [255, 196, 96],   // warm gold
     [255, 110, 199],  // pink
   ];
-  const filaments = Array.from({ length: FILAMENTS }, (_, i) => ({
-    off: (i / (FILAMENTS - 1) - 0.5) * 2 * RIBBON_W,
-    hue: PALETTE[i % PALETTE.length],
-    width: rand(0.6, 1.8),
-    phase: rand(0, Math.PI * 2),
-  }));
-  const stars = Array.from({ length: STARS }, () => ({
-    off: (Math.random() * 2 - 1) * RIBBON_W * rand(0.2, 1.15),
-    t: rand(0, Math.PI * 2),
-    speed: rand(0.02, 0.14) * (Math.random() < 0.5 ? 1 : -1),
-    size: rand(0.5, 2.2),
-    hue: PALETTE[Math.floor(Math.random() * PALETTE.length)],
-    alpha: rand(0.25, 1),
-    twinkle: rand(1.5, 6),
-    phase: rand(0, Math.PI * 2),
-  }));
 
   const paint = (now) => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -76,58 +69,32 @@
     g.clearRect(0, 0, W, H);
     const time = now / 1000;
 
-    // ── filaments: glowing curves layered along the ribbon ──
-    g.globalCompositeOperation = "lighter";
-    for (const f of filaments) {
-      const [cr, cg, cb] = f.hue;
-      g.beginPath();
-      for (let i = 0; i <= 160; i++) {
-        const t = (i / 160) * Math.PI * 2;
-        const off = f.off + Math.sin(t * 3 + f.phase + time * 0.7) * 2.6;
-        const [x, y] = at(t, off);
-        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.strokeStyle = `rgba(${cr},${cg},${cb},0.55)`;
-      g.lineWidth = f.width * 1.4;
-      g.stroke();
+    // ── логотип-лента: картинка + «дыхание» свечения ──
+    if (logoReady) {
+      const logoW = 560, logoH = logoW * logoImg.height / logoImg.width;
+      const lx = (W - logoW) / 2, ly = (H - logoH) / 2;
+      const breathe = 1 + Math.sin(time * 1.1) * 0.012;
+      g.save();
+      g.translate(W / 2, H / 2);
+      g.scale(breathe, breathe);
+      g.drawImage(logoImg, -logoW / 2, -logoH / 2, logoW, logoH);
+      g.restore();
     }
 
-    // ── star particles drifting along the ribbon ──
-    for (const s of stars) {
-      s.t += s.speed / 60;
-      const t = s.t % (Math.PI * 2);
-      const tw = 0.55 + 0.45 * Math.sin(time * s.twinkle + s.phase);
-      const [x, y] = at(t, s.off + Math.sin(t * 2 + s.phase) * 2.5);
-      const [cr, cg, cb] = s.hue;
-      const dist = Math.abs(s.off) / RIBBON_W;
-      const a = s.alpha * tw * (1.15 - dist * 0.45);
-      if (a <= 0.03) continue;
-      const glowR = s.size * (s.size > 1.4 ? 5 : 3);
-      const glow = g.createRadialGradient(x, y, 0, x, y, glowR);
-      glow.addColorStop(0, `rgba(${cr},${cg},${cb},${Math.min(1, a * 0.9)})`);
-      glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-      g.fillStyle = glow;
-      g.fillRect(x - glowR, y - glowR, glowR * 2, glowR * 2);
-      g.fillStyle = `rgba(255,255,255,${a * 0.85})`;
-      g.beginPath();
-      g.arc(x, y, s.size * 0.5, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    // ── core glow: soft nebula light inside the ribbon ──
+    // ── живое свечение: блуждающие ореолы вдоль ленты ──
     g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 2; i++) {
-      const t = time * 0.15 + i * Math.PI;
+    for (let i = 0; i < 3; i++) {
+      const t = time * 0.22 + i * Math.PI * 2 / 3;
       const [x, y] = at(t);
-      const halo = g.createRadialGradient(x, y, 0, x, y, 90);
-      halo.addColorStop(0, "rgba(120,80,255,0.10)");
-      halo.addColorStop(0.6, "rgba(60,40,160,0.05)");
+      const halo = g.createRadialGradient(x, y, 0, x, y, 95);
+      halo.addColorStop(0, i % 2 ? "rgba(255,180,90,0.14)" : "rgba(120,80,255,0.13)");
+      halo.addColorStop(0.6, "rgba(80,50,180,0.05)");
       halo.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = halo;
-      g.fillRect(x - 90, y - 90, 180, 180);
+      g.fillRect(x - 95, y - 95, 190, 190);
     }
 
-    // ── twinkle: sparks orbiting the ribbon core ──
+    // ── twinkle: sparks бегут по ленте ──
     const SPARKS = 90;
     for (let i = 0; i < SPARKS; i++) {
       const seed = i * 2.399963;  // golden angle: even distribution
@@ -148,26 +115,28 @@
       g.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
     }
 
-    // ── новогоднее: снег и шапка Деда Мороза на правой петле ──
-    const dt = Math.min(0.05, 1 / 60);
-    for (const f of snowflakes) {
-      f.y += f.speed * dt;
-      f.x += f.drift * dt + Math.sin(time * 1.4 + f.phase) * 8 * dt;
-      if (f.y > H + 4) { f.y = -4; f.x = rand(0, W); }
-      if (f.x < -4) f.x = W + 4; else if (f.x > W + 4) f.x = -4;
-      g.fillStyle = `rgba(255,255,255,${f.alpha * 0.8})`;
-      g.beginPath();
-      g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      g.fill();
-    }
-    if (hatReady) {
-      const hatW = 150;
-      const hx = 468, hy = 22;                    // шапка поверх правого края лемнискаты
-      g.save();
-      g.translate(hx + hatW * 0.55, hy + hatW * 0.4);
-      g.rotate(0.14);
-      g.drawImage(hatImg, -hatW * 0.55, -hatW * 0.4, hatW, hatW);
-      g.restore();
+    if (holidayOn) {
+      // ── новогоднее: снег и шапка Деда Мороза на правой петле (до 14 января) ──
+      const dt = Math.min(0.05, 1 / 60);
+      for (const f of snowflakes) {
+        f.y += f.speed * dt;
+        f.x += f.drift * dt + Math.sin(time * 1.4 + f.phase) * 8 * dt;
+        if (f.y > H + 4) { f.y = -4; f.x = rand(0, W); }
+        if (f.x < -4) f.x = W + 4; else if (f.x > W + 4) f.x = -4;
+        g.fillStyle = `rgba(255,255,255,${f.alpha * 0.8})`;
+        g.beginPath();
+        g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (hatReady) {
+        const hatW = 150;
+        const hx = 468, hy = 22;                  // шапка поверх правого края ленты
+        g.save();
+        g.translate(hx + hatW * 0.55, hy + hatW * 0.4);
+        g.rotate(0.14);
+        g.drawImage(hatImg, -hatW * 0.55, -hatW * 0.4, hatW, hatW);
+        g.restore();
+      }
     }
 
     g.globalCompositeOperation = "source-over";

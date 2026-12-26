@@ -81,14 +81,15 @@ def test_site_repo_matches_update_check():
 
 
 def test_flux_canvas_on_the_page(site):
-    """The living logo: a canvas driven by site.js, not a static SVG curve."""
+    """The living logo: ribbon image + sparks on canvas, site.js driven."""
     page = (site / "index.html").read_text(encoding="utf-8")
     script = (site / "site.js").read_text(encoding="utf-8")
     assert 'id="flux-canvas"' in page
-    assert "flux-canvas" in script and "lemniscate" in script.lower()
-    # новогоднее: снег и шапка Деда Мороза на логотипе
-    assert (site / "santa-hat.png").is_file()
+    assert "flux-canvas" in script and "logo-ribbon.png" in script
+    # новогоднее: снег и шапка на канвасе, сезон 1 дек — 14 янв
+    assert (site / "santa-hat.png").is_file() and (site / "logo-ribbon.png").is_file()
     assert "santa-hat.png" in script and "snowflakes" in script
+    assert "holidayOn" in script
 
 
 def test_page_text_escaped(site, monkeypatch):
