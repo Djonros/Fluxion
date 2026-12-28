@@ -1,0 +1,4 @@
+tools:
+  output_dirs:
+    - "%LOCALAPPDATA%/Fluxion/out"
+    - "."

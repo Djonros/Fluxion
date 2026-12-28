@@ -156,6 +156,53 @@ class TestAssistantMemory:
         # ход попал в память
         assert any("Джон" in t["text"] for t in assistant.memory._turns)
 
+    def test_facade_history_not_duplicated_on_retry(self, tmp_path):
+        """Регрессия «roles must alternate»: фасад дописывает ход в свою историю
+        только когда caller не ведёт свою (history=None). Повтор хода с тем же
+        внешним history не должен давать два user подряд в сообщениях модели."""
+        from orchestrator.assistant import Assistant
+
+        calls: list[list[dict]] = []
+
+        class TracingBackend(FakeBackend):
+            def stream(self, messages, gen=None):
+                calls.append(list(messages))
+                yield from super().stream(messages, gen)
+
+        backend = TracingBackend(reply="ок")
+        assistant = Assistant(backend=backend, settings=_settings(tmp_path))
+        # ход 1: GUI передаёт копию истории без текущего user
+        _r, s = assistant.ask_stream("проверка связи", history=[])
+        "".join(s)
+        # ход 2: GUI передаёт [user1, assistant1]
+        h = [{"role": "user", "content": "проверка связи"},
+             {"role": "assistant", "content": "ок"}]
+        _r, s = assistant.ask_stream("ещё раз", history=h)
+        "".join(s)
+        # повтор («ещё раз»): тот же внешний history — user не дублируется
+        _r, s = assistant.ask_stream("ещё раз", history=h)
+        "".join(s)
+        time.sleep(0.2)
+        chats = [c for c in calls if c[-1]["content"] == "ещё раз"]
+        assert chats, "чат-вызов не найден"
+        for c in chats:
+            roles = [m["role"] for m in c]
+            user_positions = [i for i, r in enumerate(roles) if r == "user"]
+            for a_pos in [i for i, r in enumerate(roles) if r == "assistant"]:
+                assert user_positions[0] < a_pos, roles
+            assert roles.count("user") == roles.count("assistant") + 1
+
+    def test_facade_history_written_when_no_history_given(self, tmp_path):
+        """history не передан: фасад сам ведёт историю (прежний баг пустого history)."""
+        from orchestrator.assistant import Assistant
+
+        backend = FakeBackend(reply="хорошо")
+        assistant = Assistant(backend=backend, settings=_settings(tmp_path))
+        result, stream = assistant.ask_stream("старое имя Джон")
+        "".join(stream)
+        assert assistant.history[-1] == {"role": "assistant", "content": "хорошо"}
+        assert assistant.history[-2]["role"] == "user"
+
     def test_memory_note_reaches_system_prompt(self, tmp_path):
         from orchestrator.assistant import Assistant
 
@@ -169,7 +216,9 @@ class TestAssistantMemory:
         chat = next(c for c in backend.calls if c[-1]["content"] == "как меня зовут")
         assert "пользователя зовут Джон" in chat[0]["content"]
 
-    def test_memory_snippets_in_rag_block(self, tmp_path):
+    def test_memory_snippets_in_system_block(self, tmp_path):
+        """Прошлые ходы — в системном блоке (не отдельным user-сообщением):
+        user-блок перед историей давал два user подряд и ронял GGUF-модели."""
         from orchestrator.assistant import Assistant
 
         backend = FakeBackend(reply="ок")
@@ -178,8 +227,14 @@ class TestAssistantMemory:
         result, stream = assistant.ask_stream("продолжаем с той же деталью")
         "".join(stream)
         chat = next(c for c in backend.calls if c[-1]["content"] == "продолжаем с той же деталью")
+        roles = [m["role"] for m in chat]
+        # два user подряд запрещены (GGUF «roles must alternate»)
+        for i in range(1, len(roles)):
+            assert not (roles[i] == "user" and roles[i - 1] == "user"), roles
+        assert roles[0] == "system"
         body = "\n".join(m["content"] for m in chat)
-        assert "память" in body and "714094.2801094" in body
+        assert "714094.2801094" in body  # прошлый ход дошёл до модели
+        assert "ПАМЯТЬ ДИАЛОГА" in chat[0]["content"]  # в system, отдельного user-блока нет
 
     def test_no_memory_mode(self, tmp_path):
         from orchestrator.assistant import NO_MEMORY, Assistant

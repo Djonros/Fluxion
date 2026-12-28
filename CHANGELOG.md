@@ -5,6 +5,11 @@ All notable changes to Fluxion will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.10] — 2026-12-28
+
+### Fixed
+- Чат: «Ошибка генерации: Conversation roles must alternate user/assistant…» на локальных GGUF-моделях при повторе сообщения и в следующих ходах — память диалога больше не вставляет прошлые ходы отдельным user-сообщением перед историей (два user подряд ломали чередование), фасад не дублирует ход, если приложение само ведёт историю.
+
 ## [0.34.9] — 2026-12-24
 
 ### Added

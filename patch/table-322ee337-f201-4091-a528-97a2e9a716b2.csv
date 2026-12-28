@@ -1,0 +1,7 @@
+﻿Шаг,Что,Контроль
+1,tools/fs_util.py", "office/*", "cad/dxf_tool.py", "cad/kompas_write.py", "cad/autocad_write.py,pytest tests/test_tools_file.py -q
+2,Схемы + dispatch файло-инструментов в агент,ручной вызов create_docx из чата
+3,docs_gen/" (templates, builder, specs, draft-конвертер)",/документ ВЗ <обозначение> → xlsx с формулой =SUM
+4,config.yaml tools.output_dirs + тест whitelist,тест test_output_dir_whitelist
+5,diff assistant.py (память),длинный диалог: вопрос по решению из начала — без переспрашиваний
+6,fluxion-test.bat — новая группа tools_file,сводка групп зелёная

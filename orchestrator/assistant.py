@@ -123,12 +123,16 @@ class Assistant:
             result.messages = self._build_messages(
                 query, result, history, style,
                 memory_snippets=self.memory.retrieve_turns(query, k=3))
-            return result, self._record_stream(query, self.backend.stream(result.messages, gen=gen))
+            return result, self._record_stream(
+                query, self.backend.stream(result.messages, gen=gen),
+                owns_history=history is None)
         result = self._prepare(query, force_strategy)
         result.messages = self._build_messages(
             query, result, history, style,
             memory_snippets=self.memory.retrieve_turns(query, k=3))
-        return result, self._record_stream(query, self.backend.stream(result.messages, gen=gen))
+        return result, self._record_stream(
+            query, self.backend.stream(result.messages, gen=gen),
+            owns_history=history is None)
 
     def classify(self, query: str) -> QuerySignals:
         """Return routing signals without making a backend call."""
@@ -144,8 +148,14 @@ class Assistant:
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         return "".join(self.backend.stream(msgs))
 
-    def _record_stream(self, query: str, stream):
-        """Обёртка потока: чинит баг пустого self.history и пишет ход в память."""
+    def _record_stream(self, query: str, stream, owns_history: bool = False):
+        """Обёртка потока: пишет ход в фасадную историю и память.
+
+        owns_history: True — caller не ведёт свою историю (history не передан):
+        фасад дописывает ход в self.history. Если caller передал свой список
+        (GUI, боты), он сам ведёт историю — дубль в фасаде ломал чередование
+        ролей и ронял GGUF-модели («roles must alternate») на повторе хода.
+        """
         buf: list[str] = []
 
         def gen():
@@ -155,10 +165,10 @@ class Assistant:
             reply = "".join(buf)
             if self._memory_off:
                 return  # NO_MEMORY: фасад не пишет историю, память выключена
-            # история живёт и в фасаде, для вызовов без history
-            self.history.append({"role": "user", "content": query})
-            self.history.append({"role": "assistant", "content": reply})
-            del self.history[:-200]
+            if owns_history:
+                self.history.append({"role": "user", "content": query})
+                self.history.append({"role": "assistant", "content": reply})
+                del self.history[:-200]
             threading.Thread(target=self.memory.after_turn,
                              args=(query, reply), daemon=True,
                              name="fluxion-memory").start()
@@ -285,6 +295,12 @@ class Assistant:
         mem_note = self.memory.note()
         if mem_note:
             note = f"{note}\n\n{mem_note}" if note else mem_note
+        if memory_snippets:
+            # прошлые ходы — в системный блок, не отдельным user-сообщением:
+            # user-блок перед историей давал два user подряд и ронял
+            # GGUF-модели («roles must alternate»)
+            mem_block = "ПАМЯТЬ ДИАЛОГА (прошлые обмены по теме):\n" + "\n\n".join(memory_snippets)
+            note = f"{note}\n\n{mem_block}" if note else mem_block
         if note:
             style = f"{style}\n\n{note}" if style else note
 
@@ -294,8 +310,6 @@ class Assistant:
             web_snippets = [("web", ctx_text)]
 
         snippets: list[tuple[str, str]] = []
-        if memory_snippets:
-            snippets.append(("память", "\n\n".join(memory_snippets)))
         snippets += rag_snippets + web_snippets
 
         return self.prompt_builder.build(
