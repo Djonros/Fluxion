@@ -1,8 +1,0 @@
-﻿Набор,Файлы,Статус
-Терминал + bash,terminal/shell_tool.py", схема, промпт",выдан
-GUI-агент (NOCA),"gui_agent/{types,safety_manager,tracer,planner,executor,ui_tree,screen}.py","выдан, частично вкатан"
-Память диалога,conversation_memory.py + diff assistant.py (выше),выдан; diff уточнён по базе
-Облачный fallback,лестница параметров в core/cloud_api.py,выдан
-docs_gen,"docs_gen/{templates,builder,specs,draft}.py",выдан + дописан specs
-Создание файлов,office/*", "cad/*_write", "dxf_tool", схемы, dispatch, промпт",выдан
-Спеки + тесты,docs_gen/specs.py", "tests/test_tools_file.py", конфиг",этот пакет

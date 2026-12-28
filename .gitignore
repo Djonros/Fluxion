@@ -83,3 +83,5 @@ _site/
 docs/internal/
 
 .opencode/
+
+patch/
