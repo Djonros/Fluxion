@@ -5,6 +5,12 @@ All notable changes to Fluxion will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.11] — 2026-12-31
+
+### Added
+- Конструктор документов: чат и агент теперь умеют создавать настоящие файлы — DOCX (пояснительные записки), XLSX (ведомости с живыми формулами =SUM), DXF (контуры для лазера/нормоконтроля), а также детали КОМПАС-3D (.m3d). Запись разрешена только в папки из белого списка `tools.output_dirs` в config.yaml (по умолчанию — проект и `%LOCALAPPDATA%\Fluxion\out`).
+- Сводная ведомость проекта: одна Excel-таблица из нескольких спецификаций — одинаковые обозначения схлопываются, количество суммируется; оформление как в образце (синяя шапка, выделенная первая строка, тонкие рамки).
+
 ## [0.34.10] — 2026-12-28
 
 ### Fixed
