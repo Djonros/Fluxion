@@ -43,6 +43,10 @@ theme:
 extra_css:
   - assets/stylesheets/fluxion.css
 
+# Учёт посещений: GoatCounter, без cookies (см. privacy.md, раздел «Сайт»).
+extra_javascript:
+  - assets/js/goatcounter.js
+
 markdown_extensions:
   - attr_list
   - md_in_html

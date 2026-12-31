@@ -3,9 +3,10 @@
 This policy covers the Fluxion desktop application and the website
 [djonros.github.io/Fluxion](https://djonros.github.io/Fluxion/).
 
-**We do not collect personal data.** Neither the application nor the website
-uses telemetry, analytics or tracking, and nothing is sent to the developer
-automatically.
+**We do not collect personal data.** The application has no telemetry or
+analytics, and nothing is sent to the developer automatically. The website
+counts page visits with a cookieless, personal-data-free counter — see
+«The website» below.
 
 [Русская версия](privacy.md)
 
@@ -44,8 +45,13 @@ backend yourself (Pro).
 ## The website
 
 The website is a static page hosted on GitHub Pages. It has no user accounts,
-no forms, no cookies, no analytics or tracking scripts, and no advertising.
-The website itself does not collect or store any personal information.
+no forms, no cookies and no advertising. For visit statistics the website uses
+**GoatCounter** — a cookieless counter that collects no personal data: it sees
+the address of the page you opened, the site you came from (referrer), your
+country derived from the IP address and your browser type. IP addresses are
+not stored; there is no advertising and no cross-site tracking. Only the
+developer sees this data. GoatCounter privacy policy:
+[goatcounter.com/privacy](https://www.goatcounter.com/privacy).
 
 When the page is opened, technical data (your IP address and browser
 information) is received by:
@@ -54,6 +60,9 @@ information) is received by:
   asks for the latest release so that the download buttons point to the
   current version. Downloads come from GitHub Releases. See the
   [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+- **GoatCounter** (`gc.zgo.at`, `djonros.goatcounter.com`): visit counting, as
+  described above. See the
+  [GoatCounter Privacy Policy](https://www.goatcounter.com/privacy).
 - **Google Fonts** (`fonts.googleapis.com`, `fonts.gstatic.com`), which serves
   the page fonts. See the [Google Privacy Policy](https://policies.google.com/privacy).
 
@@ -66,7 +75,8 @@ message. It is not shared with anyone and is not used for marketing.
 
 ## What Fluxion does not do
 
-- No telemetry or analytics, in the application or on the website.
+- No telemetry or analytics in the application; on the website — only the
+  impersonal visit counter (GoatCounter, no cookies, see «The website»).
 - No accounts are needed to use the application.
 - Nothing is sent automatically: not your code, conversations or indexes.
 
@@ -74,4 +84,4 @@ message. It is not shared with anyone and is not used for marketing.
 
 Privacy questions: [djonros@gmail.com](mailto:djonros@gmail.com).
 
-Effective date: 27 October 2026.
+Effective date: 31 December 2026.
