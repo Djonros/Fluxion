@@ -16,7 +16,7 @@ To solve a task in code step by step: find the files, read the code, run the tes
 
 ## What you get
 
-The steps of the agent and the result are seen in the chat. Before the first edit it takes a snapshot of the project — everything can be rolled back.
+The steps of the agent and the result are seen in the chat. Before the first edit it takes a snapshot of the project — everything can be rolled back. Besides code edits the agent builds documents: DOCX notes, XLSX bills, DXF contours and KOMPAS parts — writing only to the allowed folders (see «Document builder»).
 
 ## If it does not work
 
