@@ -32,3 +32,8 @@ web:
 paths:
   data_dir: data
   repos_dir: data/repos
+
+tools:
+  output_dirs:
+    - "."
+    - "%LOCALAPPDATA%/Fluxion/out"

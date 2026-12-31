@@ -56,6 +56,16 @@ class PathsSettings:
 
 
 @dataclass
+class ToolsSettings:
+    """Инструменты-конструкторы (office/, cad/, tools/): куда можно писать.
+
+    output_dirs — белый список папок для создаваемых файлов (DOCX, XLSX, DXF).
+    Переменные окружения (%LOCALAPPDATA%) и ~ раскрываются при проверке.
+    """
+    output_dirs: list[str] = field(default_factory=lambda: [".", "%LOCALAPPDATA%/Fluxion/out"])
+
+
+@dataclass
 class Settings:
     backend: str = ""  # ollama | llama_cpp (alias: llamacpp) | api; "" → auto
     ollama_host: str = "http://localhost:11434"
@@ -66,6 +76,7 @@ class Settings:
     rag: RagSettings = field(default_factory=RagSettings)
     web: WebSettings = field(default_factory=WebSettings)
     paths: PathsSettings = field(default_factory=PathsSettings)
+    tools: ToolsSettings = field(default_factory=ToolsSettings)
     hf_token: str = ""
     language: str = "auto"  # auto | ru | en
     config_path: str = ""
@@ -92,6 +103,7 @@ class Settings:
             # documented override (docs/configuration.md, .env.example)
             web["searxng_url"] = os.environ["SEARXNG_URL"].strip()
         paths = data.get("paths") or {}
+        tools = data.get("tools") or {}
         return cls(
             backend=str(data.get("backend", "")).strip().lower(),
             ollama_host=data.get(
@@ -104,6 +116,7 @@ class Settings:
             rag=RagSettings(**rag),
             web=WebSettings(**web),
             paths=PathsSettings(**paths),
+            tools=ToolsSettings(**tools),
             hf_token=os.environ.get("HF_TOKEN", ""),
             language=str(data.get("language", "auto") or "auto").strip().lower(),
             config_path=str(path),

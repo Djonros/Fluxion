@@ -229,6 +229,9 @@ _TOOLS_WRITE = """\
   edit_file <path>            - Replace one exact snippet (format below)
   make_dir <path> [<path>…]   - Create folders with their parents (they may stay empty),
                                 e.g. `make_dir backend frontend docs/api`
+  create_document <path>      - Create a real DOCX / XLSX / DXF from a JSON spec
+                                (kind + spec in JSON); records only into the folders
+                                of tools.output_dirs (config.yaml)
   git_commit <message>        - Commit the files you changed
 """
 
@@ -355,6 +358,11 @@ TOOL_SPECS: dict[str, tuple[str, list[tuple[str, str, bool, str]]]] = {
     ]),
     "make_dir": ("Create folders with their parent folders; they may stay empty", [
         ("path", _S, True, "folder path, or several separated by spaces: backend frontend docs/api"),
+    ]),
+    "create_document": ("Create a DOCX / XLSX / DXF file from a JSON spec (agent builds the spec)", [
+        ("path", _S, True, "target file path: .docx (note), .xlsx (list with =SUM) or .dxf (contours); allowed folders: config tools.output_dirs"),
+        ("kind", _S, True, "docx | xlsx | dxf"),
+        ("spec", _S, True, "JSON: docx/xlsx — {\"title\"|\"sheets\": ...} (docs_gen formats); dxf — {\"entities\": [...]}"),
     ]),
     "edit_file": ("Replace one exact snippet in an existing file", [
         ("path", _S, True, "file path"),
@@ -710,6 +718,7 @@ class CodingAgent:
             "write_file": self._tool_write_file,
             "edit_file": self._tool_edit_file,
             "make_dir": self._tool_make_dir,
+            "create_document": self._tool_create_document,
             "git_status": self._tool_git_status,
             "git_diff": self._tool_git_diff,
             "git_commit": self._tool_git_commit,
@@ -749,7 +758,7 @@ class CodingAgent:
         if self.web_search is not None:
             names.append("web_search")
         if self.allow_write:
-            names += ["write_file", "edit_file", "make_dir"]
+            names += ["write_file", "edit_file", "make_dir", "create_document"]
         if self.git_enabled:
             names += ["git_status", "git_diff"]
             if self.allow_write:
@@ -2261,6 +2270,62 @@ class CodingAgent:
             "make_dir", args,
             f"Created {'folder' if len(new) == 1 else 'folders'} {made} (empty; git does not keep empty folders — "
             "put a README.md or .gitkeep in one if it must be in the repository).",
+        )
+
+    def _tool_create_document(self, args: str) -> ToolResult:
+        """Create a real DOCX / XLSX / DXF from a JSON spec (notes, lists, contours).
+
+        Records only into the whitelist of tools.output_dirs (config.yaml);
+        the write gate (_write_allowed) is the same as for write_file.
+        """
+        import json as _json
+
+        if not self.allow_write:
+            return ToolResult(
+                "create_document", args, "", False,
+                "Write operations disabled. Start agent with --write or allow_write=True.",
+            )
+        try:
+            payload = _json.loads(args.strip())
+        except Exception:
+            return ToolResult(
+                "create_document", args, "", False,
+                "JSON expected: {\"path\": …, \"kind\": \"docx|xlsx|dxf\", \"spec\": {…}}",
+            )
+        path = str(payload.get("path") or "").strip()
+        kind = str(payload.get("kind") or "").strip().lower()
+        spec = payload.get("spec")
+        if not path or kind not in ("docx", "xlsx", "dxf") or not isinstance(spec, dict):
+            return ToolResult(
+                "create_document", args, "", False,
+                "Fields needed: path (…) , kind (docx|xlsx|dxf), spec (object)",
+            )
+        fpath = self._validate_write_path(path)
+        if fpath is None:
+            return ToolResult("create_document", args, "", False, f"Unsafe or invalid path: {path}")
+        if not self._write_allowed(fpath, "write"):
+            return ToolResult("create_document", args, "", False, _WRITE_CANCELLED)
+        allowed = getattr(self, "_output_dirs", None)  # тесты подставляют; иначе дефолт fs_util
+        try:
+            if kind == "docx":
+                from office.docx_tool import create_docx
+                res = create_docx(fpath, spec, allowed=allowed)
+            elif kind == "xlsx":
+                from office.xlsx_tool import create_xlsx
+                res = create_xlsx(fpath, spec, allowed=allowed)
+            else:
+                from cad.dxf_tool import create_dxf
+                res = create_dxf(fpath, spec, allowed=allowed)
+        except PermissionError as exc:
+            return ToolResult("create_document", args, "", False, str(exc))
+        except Exception as exc:
+            logger.exception("create_document failed")
+            return ToolResult("create_document", args, "", False, f"{kind}: {exc}")
+        size = Path(res["path"]).stat().st_size
+        return ToolResult(
+            "create_document", args,
+            f"Created {res['path']} ({size} bytes; sections/sheets/entities: "
+            f"{res.get('sections', res.get('sheets', res.get('entities')))}).",
         )
 
     @staticmethod
